@@ -1,0 +1,11 @@
+new entity
+<ng-container *ngIf="templates$ | async as templates; else loading">
+  <mat-list>
+    <mat-list-item *ngFor="let template of templates">
+      {{ template.label }}
+    </mat-list-item>
+  </mat-list>
+</ng-container>
+<ng-template #loading>
+  <mat-spinner></mat-spinner>
+</ng-template>
