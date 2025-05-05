@@ -4,8 +4,16 @@ import { HttpClient } from '@angular/common/http';
 import {Observable, retry, throwError, timer} from 'rxjs';
 import { catchError,  shareReplay } from 'rxjs/operators';
 import { API_CONFIG } from '../app.config';
+export interface ApplicableProperty {
+  label: string;
+  propertyType: string;
+  entity: string;
+  uri: string;
+  default?: string;
+  defaultLabel?: string;
+}
 
-export interface Template { entity: string; label: string; }
+export interface Template { entity: string; label: string; uri: string;   applicableProperties?: ApplicableProperty[];}
 
 @Injectable({ providedIn: 'root' })
 export class EntityService {
@@ -40,4 +48,17 @@ export class EntityService {
     );
 
   }
+
+
+  // New method to fetch details of a specific template by ID
+  getTemplateById(templateId: string): Observable<Template> {
+    const url = `${this.scaffoldEndpoint}/${templateId}`; // Assume backend uses RESTful pattern
+    return this.http.get<Template>(url).pipe(
+      catchError(error => {
+        console.error(`Error fetching template with ID ${templateId}:`, error);
+        return throwError(() => new Error('Failed to load template details. Please try again later.'));
+      })
+    );
+  }
+
 }

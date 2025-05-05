@@ -10,8 +10,7 @@ import {MatToolbar} from '@angular/material/toolbar';
   selector: 'app-root',
   imports: [RouterOutlet, MatSidenavContent, MatIcon, MatIconButton,  MatSidenavContainer, MatSidenav, MatNavList, MatToolbar, MatListItem, RouterLink],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.scss'
+  styleUrl: './app.component.css'
 })
 export class AppComponent {
-  title = 'scaffold-ui';
 }

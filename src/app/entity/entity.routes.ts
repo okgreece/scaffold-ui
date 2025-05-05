@@ -8,6 +8,7 @@ export const ENTITY_ROUTES: Route[] = [
     component: EntityComponent,
     children: [
       { path: 'new', component: NewEntityComponent },
+      { path: 'new/:templateId', component: NewEntityComponent }, // With entity
     ]
   }
 ];
