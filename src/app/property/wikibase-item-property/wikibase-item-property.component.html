@@ -1,1 +1,9 @@
-<p>wikibase-item-property works!</p>
+<mat-form-field *ngIf="formGroup.get(this.config.entity)" appearance="fill" class="w-full">
+  <mat-label>{{ config.label }}</mat-label>
+  <input
+    matInput
+    [formControl]="control"
+    [placeholder]="config.defaultLabel"
+
+  />
+</mat-form-field>

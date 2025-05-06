@@ -13,7 +13,7 @@ export interface ApplicableProperty {
   defaultLabel?: string;
 }
 
-export interface Template { entity: string; label: string; uri: string;   applicableProperties?: ApplicableProperty[];}
+export interface Template { target: {entity: string; uri: string; label: string}; entity: string; label: string; uri: string;   applicableProperties?: ApplicableProperty[];}
 
 @Injectable({ providedIn: 'root' })
 export class EntityService {

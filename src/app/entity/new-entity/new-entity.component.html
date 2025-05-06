@@ -1,6 +1,7 @@
 <ng-container *ngIf="templates$ | async as templates; else loading">
   <mat-list>
     <mat-list-item *ngFor="let template of templates">
+      <app-rda-type-icon [type]="template.target.label"></app-rda-type-icon>
       <a [routerLink]="['/entity/new', template.entity]">{{ template.label }}</a>
     </mat-list-item>
   </mat-list>
@@ -8,16 +9,30 @@
 <ng-template #loading>
   <mat-spinner></mat-spinner>
 </ng-template>
-{{templateId$|async}}
-{{templateDetails$|async|json}}
-<div *ngFor="let property of (templateDetails$|async)?.applicableProperties">
-  <ng-container
-    *ngComponentOutlet="
-      componentMap[property.propertyType] ;
-      inputs: { config: property };
-      injector: hostInjector
+<form [formGroup]="entityForm" (ngSubmit)="onSubmit()">
+  <mat-form-field appearance="fill" class="w-full">
+    <mat-label>Title</mat-label>
+    <input matInput formControlName="title" placeholder="Enter title" />
+    <mat-error *ngIf="entityForm.get('title')?.hasError('required')">
+      Title is required.
+    </mat-error>
+    <mat-error *ngIf="entityForm.get('title')?.hasError('minlength')">
+      Title must be at least 3 characters long.
+    </mat-error>
+  </mat-form-field>
+  <div *ngFor="let property of (templateDetails$|async)?.applicableProperties">
+    <ng-container
+      *ngComponentOutlet="
+      componentMap[property.propertyType] ; injector: hostInjector
+      inputs: { config: property, formGroup: entityForm};
     "
-  >
-  </ng-container>
+    >
+    </ng-container>
 
-</div>
+  </div>
+  <button mat-raised-button color="primary" type="submit" [disabled]="entityForm.invalid">
+    Submit
+  </button>
+</form>
+
+
