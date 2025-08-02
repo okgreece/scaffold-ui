@@ -1,7 +1,6 @@
-// src/app/services/data.service.ts
 import {inject, Injectable} from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {Observable, retry, throwError, timer} from 'rxjs';
+import {Observable, of, retry, throwError, timer} from 'rxjs';
 import { catchError,  shareReplay } from 'rxjs/operators';
 import { API_CONFIG } from '../app.config';
 export interface ApplicableProperty {
@@ -19,10 +18,12 @@ export interface Template { target: {entity: string; uri: string; label: string}
 export class EntityService {
   private readonly apiConfig = inject(API_CONFIG);
 
-  private scaffoldEndpoint: string;
+  private readonly templatesEndpointBaseUrl: string;
+  private readonly entitiesEndpointBaseUrl: string;
 
   constructor(private http: HttpClient) {
-    this.scaffoldEndpoint = `${this.apiConfig.baseUrl}${this.apiConfig.endpoints.templates}`;
+    this.templatesEndpointBaseUrl = `${this.apiConfig.baseUrl}${this.apiConfig.endpoints.templates}`;
+    this.entitiesEndpointBaseUrl = `${this.apiConfig.baseUrl}${this.apiConfig.endpoints.entities}`;
   }
 
   /**
@@ -30,7 +31,7 @@ export class EntityService {
    * share a single subscription across the app, and handle errors.
    */
   getTemplates(): Observable<Template[]> {
-    return this.http.get<Template[]>(this.scaffoldEndpoint).pipe(
+    return this.http.get<Template[]>(this.templatesEndpointBaseUrl).pipe(
       retry({
         count: 3,
         delay: (error, retryCount) => {
@@ -49,10 +50,8 @@ export class EntityService {
 
   }
 
-
-  // New method to fetch details of a specific template by ID
   getTemplateById(templateId: string): Observable<Template> {
-    const url = `${this.scaffoldEndpoint}/${templateId}`; // Assume backend uses RESTful pattern
+    const url = `${this.templatesEndpointBaseUrl}/${templateId}`;
     return this.http.get<Template>(url).pipe(
       catchError(error => {
         console.error(`Error fetching template with ID ${templateId}:`, error);
@@ -61,4 +60,29 @@ export class EntityService {
     );
   }
 
+  putEntity(entity: any) {
+    const url = `${this.entitiesEndpointBaseUrl}`;
+    debugger;
+    return this.http.put(url, entity).pipe(
+      catchError(error => {
+        console.error(`Error saving entity with title ${entity.title}:`, error);
+        return throwError(() => new Error('Failed to save entity. Please try again later.'))
+      })
+    )
+  }
+
+  getEntity(itemId: string) {
+    return of({
+      id: itemId,
+      labels: {en: 'lol'},
+    });
+  }
+
+  searchEntities(query: string) {
+    return of( [{
+      id: 'Q34',
+      labels: {en: 'lol'},
+
+    }]);
+  }
 }

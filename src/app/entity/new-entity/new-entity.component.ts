@@ -1,9 +1,16 @@
-import {Component, inject, Injector, OnInit} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {Component, inject, Injector, OnDestroy, OnInit, signal} from '@angular/core';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators
+} from '@angular/forms';
 import {ApplicableProperty, EntityService, Template} from '../entity.service';
-import {filter, map, Observable, of, switchMap} from 'rxjs';
+import {filter, finalize, map, Observable, of, Subject, switchMap, tap} from 'rxjs';
 import {MatList, MatListItem} from '@angular/material/list';
-import {AsyncPipe, JsonPipe, NgComponentOutlet, NgForOf, NgIf} from '@angular/common';
+import {AsyncPipe, NgComponentOutlet, NgForOf, NgIf} from '@angular/common';
 import {MatProgressSpinner} from '@angular/material/progress-spinner';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {catchError} from 'rxjs/operators';
@@ -11,7 +18,14 @@ import {StringPropertyComponent} from '../../property/string-property/string-pro
 import {WikibaseItemPropertyComponent} from '../../property/wikibase-item-property/wikibase-item-property.component';
 import {RdaTypeIconComponent} from '../rda-type-icon/rda-type-icon.component';
 import {MatError, MatFormField, MatInput, MatLabel} from '@angular/material/input';
-import {MatButton} from '@angular/material/button';
+import {MatButton, MatIconButton} from '@angular/material/button';
+import {WikibaseEntity} from '../../model/wikibase-entity';
+import {MatIcon} from '@angular/material/icon';
+import {
+  MultilingualFieldComponent
+} from '../../common/controls/multilingual-field-component/multilingual-field.component';
+import {transformControlsToLangValueMap} from '../../common/form-utils';
+import {MatSnackBar} from '@angular/material/snack-bar';
 
 @Component({
   selector: 'app-template-application-new-entity',
@@ -28,17 +42,18 @@ import {MatButton} from '@angular/material/button';
     RouterLink,
     NgComponentOutlet,
     RdaTypeIconComponent,
-    MatFormField,
-    MatLabel,
     MatError,
     MatButton,
-    MatInput,
+    MultilingualFieldComponent,
   ]
 })
-export class NewEntityComponent implements OnInit {
+export class NewEntityComponent implements OnInit, OnDestroy{
   entityForm: FormGroup;
   entity: any = {}; // Object to bind the entity and its properties
-
+  private submitSubject = new Subject<void>();
+  submitResult$: Observable<any>;
+  isSubmitting = false;
+  defaultLanguage = 'en';
   templateId$!: Observable<string | null>; // Observable for the route parameter
   errorMessage: string | null = null; // To store error messages
   templateDetails$!: Observable<Template | null>; // Holds the result of template details
@@ -46,15 +61,79 @@ export class NewEntityComponent implements OnInit {
     String:       StringPropertyComponent,
     WikibaseItem:       WikibaseItemPropertyComponent,
   };
-  constructor(private fb: FormBuilder, private entityService: EntityService, private route: ActivatedRoute
-  ) {
+  saving = signal(false);
+  saveOperation$!: Observable<any>; // Add this property
+
+  constructor(private fb: FormBuilder, private entityService: EntityService, private route: ActivatedRoute,
+  private snackBar: MatSnackBar,
+) {
     this.entityForm = this.fb.group({
-      title: ['', [Validators.required, Validators.minLength(3)]] // Bound to `entity.title`
+      labels: [{}],
+      descriptions: [{}],
+      aliases: [{}],
+      claims: this.fb.group({}) // Add an empty FormGroup for claims
+
     });
+    this.submitResult$ = this.initSubmitResult();
 
   }
 
+
+
+
+  private initSubmitResult(): Observable<null | Object> {
+    return this.submitSubject.pipe(
+      filter(() => this.entityForm.valid),
+      map(() => {
+
+        const wikibaseEntity: WikibaseEntity = {
+          ...this.entity, ...this.entityForm.value
+        };
+        return wikibaseEntity;
+      }),
+      switchMap(entity => {
+        this.isSubmitting = true;
+        return this.entityService.putEntity(entity).pipe(
+          tap({
+            next: (response: any) => {
+              const entityId = response.id;
+              this.entityForm.reset();
+              this.snackBar.open(
+                `Entity saved successfully! Entity number: ${entityId}`,
+                'Close',
+                { duration: 5000 }
+              );
+            },
+            error: (error) => {
+              this.snackBar.open(
+                'Failed to save entity. Please try again.',
+                'Close',
+                { duration: 5000 }
+              );
+            }
+          }),
+
+          catchError(error => {
+            this.errorMessage = error.message;
+            return of(null);
+          }),
+          finalize(() => {
+            this.isSubmitting = false;
+            this.saving.set(false);
+          })
+
+        );
+      })
+    );
+
+  }
+
+  ngOnDestroy(): void {
+    this.submitSubject.complete();
+  }
+
   templates$!: Observable<Template[]>;
+
   hostInjector = inject(Injector);
 
   ngOnInit() {
@@ -65,6 +144,7 @@ export class NewEntityComponent implements OnInit {
     this.templateDetails$ = this.templateId$.pipe(
       filter((templateId): templateId is string => !!templateId), // Only proceed if `templateId` exists
       switchMap((templateId) =>
+
         this.entityService.getTemplateById(templateId).pipe(
           catchError((error) => {
             // Handle errors and set an error message
@@ -86,31 +166,55 @@ export class NewEntityComponent implements OnInit {
 
   // Adds template properties dynamically to the form
   private addTemplateProperties(properties: ApplicableProperty[]): void {
+    const claimsGroup = this.entityForm.get('claims') as FormGroup;
+
     properties.forEach((property) => {
-      const controlName = property.entity; // Dynamic property name
-      // Ensure control name is valid and non-empty
+      const controlName = property.entity;
+      // Ensure the control name is valid and non-empty
       if (!controlName) {
         console.error('Invalid property detected', property);
         return;
       }
 
-      this.entityForm.addControl(
+
+      claimsGroup.addControl(
         controlName,
-        this.fb.control('', Validators.required) // Add dynamic control with validators (if necessary)
+        this.fb.control('', Validators.required)
       );
-      // Bind the property to the entity object
-      this.entity[controlName] = '';
+
+
     });
   }
 
 
   onSubmit(): void {
+    this.submitSubject.next();
+
     if (this.entityForm.valid) {
-      this.entity = { ...this.entity, ...this.entityForm.value };
-      console.log('Entity submitted:', this.entity);
-    } else {
-      console.error('Form is invalid');
+      this.saving.set(true);
+      this.saveOperation$ = this.entityService.putEntity(this.entityForm.value).pipe(
+        tap({
+          next: (response: any) => {
+            const entityId = response.id;
+            this.entityForm.reset();
+            this.snackBar.open(
+              `Entity saved successfully! Entity number: ${entityId}`,
+              'Close',
+              { duration: 5000 }
+            );
+          },
+          error: (error) => {
+            this.snackBar.open(
+              'Failed to save entity. Please try again.',
+              'Close',
+              { duration: 5000 }
+            );
+          }
+        }),
+        finalize(() => this.saving.set(false))
+      );
     }
+
   }
 
 }

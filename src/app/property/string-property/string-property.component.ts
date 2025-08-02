@@ -19,11 +19,18 @@ export class StringPropertyComponent implements OnInit
 {
 
   ngOnInit(): void {
+    if(!!this.control &&
+      this.config.default !== '_')
+      this.control?.setValue(this.config.default);
 
   }
-  get control(): FormControl {
-    return this.formGroup.get(this.config.entity) as FormControl;
+  get control(): FormControl  {
+    // Access through the claims FormGroup
+    const claimsGroup = this.formGroup.get('claims')!;
+debugger;
+    return claimsGroup.get(this.config.entity) as FormControl;
   }
+
 
   @Input() config!: any; // Configuration passed dynamically
   @Input() formGroup!: FormGroup; // FormGroup for binding

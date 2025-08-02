@@ -10,29 +10,48 @@
   <mat-spinner></mat-spinner>
 </ng-template>
 <form [formGroup]="entityForm" (ngSubmit)="onSubmit()">
-  <mat-form-field appearance="fill" class="w-full">
-    <mat-label>Title</mat-label>
-    <input matInput formControlName="title" placeholder="Enter title" />
-    <mat-error *ngIf="entityForm.get('title')?.hasError('required')">
-      Title is required.
-    </mat-error>
-    <mat-error *ngIf="entityForm.get('title')?.hasError('minlength')">
-      Title must be at least 3 characters long.
-    </mat-error>
-  </mat-form-field>
-  <div *ngFor="let property of (templateDetails$|async)?.applicableProperties">
-    <ng-container
-      *ngComponentOutlet="
-      componentMap[property.propertyType] ; injector: hostInjector
-      inputs: { config: property, formGroup: entityForm};
-    "
-    >
-    </ng-container>
+  <app-multilingual-field
+    formControlName="labels"
+    fieldLabel="Label">
+  </app-multilingual-field>
 
+  <app-multilingual-field
+    formControlName="descriptions"
+    fieldLabel="Description">
+  </app-multilingual-field>
+
+  <app-multilingual-field
+    formControlName="aliases"
+    fieldLabel="Alias">
+  </app-multilingual-field>
+
+
+  <div formGroupName="claims">
+    <ng-container *ngFor="let property of (templateDetails$|async)?.applicableProperties">
+      <ng-container *ngComponentOutlet="componentMap[property.propertyType] ; injector: hostInjector
+                                      inputs: {
+                                        config: property,
+                                        formGroup: entityForm
+                                      }">
+      </ng-container>
+    </ng-container>
   </div>
+
   <button mat-raised-button color="primary" type="submit" [disabled]="entityForm.invalid">
     Submit
   </button>
+  <ng-container *ngIf="submitResult$ | async as result">
+    <!-- Handle success response -->
+    <div *ngIf="result" class="success">
+      Submission successful!
+    </div>
+  </ng-container>
+  <mat-error *ngIf="errorMessage">
+    {{ errorMessage }}
+  </mat-error>
+
 </form>
+
+<ng-container *ngIf="saveOperation$ | async"></ng-container>
 
 

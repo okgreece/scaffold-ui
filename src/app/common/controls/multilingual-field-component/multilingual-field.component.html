@@ -1,0 +1,38 @@
+<div [formGroup]="form">
+  <div formArrayName="entries">
+    <div *ngFor="let entry of entriesFormArray.controls; let i = index"
+         [formGroupName]="i"
+         class="entry-group">
+
+      <mat-form-field appearance="fill">
+        <mat-label>Language</mat-label>
+        <input matInput
+               formControlName="lang"
+               [readonly]="i === 0"
+               [placeholder]="i === 0 ? 'Default Language' : 'Language Code'">
+      </mat-form-field>
+
+      <mat-form-field appearance="fill" class="w-full">
+        <mat-label>{{fieldLabel}}</mat-label>
+        <input matInput
+               formControlName="value"
+               [placeholder]="'Enter ' + fieldLabel.toLowerCase()">
+      </mat-form-field>
+
+      <button type="button"
+              mat-icon-button
+              color="warn"
+              *ngIf="i !== 0"
+              (click)="removeEntry(i)">
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <button type="button"
+          mat-stroked-button
+          color="primary"
+          (click)="addEntry()">
+    <mat-icon>add</mat-icon> Add {{fieldLabel}}
+  </button>
+</div>

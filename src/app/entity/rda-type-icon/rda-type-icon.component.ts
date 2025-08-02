@@ -6,6 +6,7 @@ import {MatIcon} from '@angular/material/icon';
   imports: [
     MatIcon,
   ],
+  standalone: true,
   templateUrl: './rda-type-icon.component.html',
   styleUrl: './rda-type-icon.component.css'
 })

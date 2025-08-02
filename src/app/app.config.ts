@@ -9,7 +9,7 @@ export interface ApiConfig {
   baseUrl: string;
   endpoints: {
     templates: string;
-    // Add other endpoints here
+    entities: string;
   };
 }
 
@@ -21,6 +21,7 @@ export const apiConfig: ApiConfig = {
   baseUrl: 'http://localhost:3000',
   endpoints: {
     templates: '/templates',
+    entities: '/entities',
   },
 };
 
