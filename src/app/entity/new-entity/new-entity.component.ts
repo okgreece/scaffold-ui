@@ -23,9 +23,10 @@ import {WikibaseEntity} from '../../model/wikibase-entity';
 import {MatIcon} from '@angular/material/icon';
 import {
   MultilingualFieldComponent
-} from '../../common/controls/multilingual-field-component/multilingual-field.component';
+} from '../../common/controls/multilingual-field/multilingual-field.component';
 import {transformControlsToLangValueMap} from '../../common/form-utils';
 import {MatSnackBar} from '@angular/material/snack-bar';
+import {HtmlSnackbarComponent} from '../../common/controls/html-snackbar/html-snackbar.component';
 
 @Component({
   selector: 'app-template-application-new-entity',
@@ -197,11 +198,11 @@ export class NewEntityComponent implements OnInit, OnDestroy{
           next: (response: any) => {
             const entityId = response.id;
             this.entityForm.reset();
-            this.snackBar.open(
-              `Entity saved successfully! Entity number: ${entityId}`,
-              'Close',
-              { duration: 5000 }
-            );
+            this.snackBar.openFromComponent(HtmlSnackbarComponent, {
+              data: `Entity saved successfully!<br><a target="_blank" href="http://wikibase.nlg.okfn.gr/wiki/Item:${entityId}">Entity ${entityId}</a>`,
+              panelClass: ['html-snackbar'],
+            });
+
           },
           error: (error) => {
             this.snackBar.open(

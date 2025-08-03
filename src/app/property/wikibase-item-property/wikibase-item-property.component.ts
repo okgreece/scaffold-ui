@@ -75,13 +75,12 @@ export class WikibaseItemPropertyComponent implements OnInit
       })
     );
 
-    if (this.config.default && this.config.defaultLabel) {
+    if (this.config.default && this.config.defaultLabel && this.config.defaultEntity) {
       // Store the default label
       this.entityLabels.set(this.config.default, this.config.defaultLabel);
-
       // Set the default value in the control
-      if (this.control && this.config.default !== '_') {
-        this.control.setValue(this.config.default);
+      if (this.control && !!this.config.defaultEntity) {
+        this.control.setValue(this.config.defaultEntity);
       }
     }
 

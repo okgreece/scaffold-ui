@@ -4,13 +4,20 @@
          [formGroupName]="i"
          class="entry-group">
 
-      <mat-form-field appearance="fill">
+      <mat-form-field>
         <mat-label>Language</mat-label>
-        <input matInput
+        <input type="text"
+               matInput
                formControlName="lang"
-               [readonly]="i === 0"
-               [placeholder]="i === 0 ? 'Default Language' : 'Language Code'">
+               [matAutocomplete]="auto">
+        <mat-autocomplete class="language-autocomplete"
+                           #auto="matAutocomplete" [displayWith]="displayLanguage">
+          <mat-option *ngFor="let language of getFilteredLanguages(i) | async" [value]="language.bcp47">
+            {{language.name}} ({{language.bcp47}})
+          </mat-option>
+        </mat-autocomplete>
       </mat-form-field>
+
 
       <mat-form-field appearance="fill" class="w-full">
         <mat-label>{{fieldLabel}}</mat-label>

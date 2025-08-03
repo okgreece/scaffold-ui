@@ -9,6 +9,7 @@ export interface ApplicableProperty {
   entity: string;
   uri: string;
   default?: string;
+  defaultEntity?: string;
   defaultLabel?: string;
 }
 
@@ -62,7 +63,6 @@ export class EntityService {
 
   putEntity(entity: any) {
     const url = `${this.entitiesEndpointBaseUrl}`;
-    debugger;
     return this.http.put(url, entity).pipe(
       catchError(error => {
         console.error(`Error saving entity with title ${entity.title}:`, error);

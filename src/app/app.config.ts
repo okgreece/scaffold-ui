@@ -10,6 +10,7 @@ export interface ApiConfig {
   endpoints: {
     templates: string;
     entities: string;
+    languages: string;
   };
 }
 
@@ -22,6 +23,7 @@ export const apiConfig: ApiConfig = {
   endpoints: {
     templates: '/templates',
     entities: '/entities',
+    languages: '/api/languages',
   },
 };
 

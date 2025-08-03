@@ -1,0 +1,36 @@
+.entry-group {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+mat-form-field:first-child {
+  width: 120px;
+}
+
+mat-form-field:nth-child(2) {
+  flex-grow: 1;
+}
+
+button[type="button"] {
+  margin-bottom: 1rem;
+}
+
+::ng-deep .language-autocomplete .mat-mdc-autocomplete-panel{
+  width: 300px; /* Adjust this value as needed */
+}
+
+.entry-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.lang-field {
+  width: 200px; /* Adjust the input field width */
+}
+
+.value-field {
+  flex: 1;
+}

@@ -1,10 +1,13 @@
-import { Component, Input, forwardRef } from '@angular/core';
+import {Component, Input, forwardRef, effect, signal} from '@angular/core';
 import { ControlValueAccessor, FormArray, FormBuilder, FormGroup, NG_VALUE_ACCESSOR, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { NgForOf, NgIf } from '@angular/common';
+import {AsyncPipe, NgForOf, NgIf} from '@angular/common';
+import {map, Observable, of, startWith, take} from 'rxjs';
+import {ApiService, Language} from '../../api.service';
+import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 
 @Component({
   selector: 'app-multilingual-field',
@@ -16,7 +19,11 @@ import { NgForOf, NgIf } from '@angular/common';
     MatButtonModule,
     MatIconModule,
     NgForOf,
-    NgIf
+    NgIf,
+    MatAutocomplete,
+    MatOption,
+    MatAutocompleteTrigger,
+    AsyncPipe
   ],
   providers: [
     {
@@ -31,26 +38,59 @@ import { NgForOf, NgIf } from '@angular/common';
 export class MultilingualFieldComponent implements ControlValueAccessor {
   @Input() fieldLabel = 'Label'; // Can be 'Label', 'Description', or 'Alias'
   @Input() defaultLanguage = 'en';
+  languages = signal<Language[]>([]);
 
   form: FormGroup;
 
-  constructor(private fb: FormBuilder) {
+  constructor(private fb: FormBuilder, private apiService: ApiService
+  ) {
     this.form = this.fb.group({
       entries: this.fb.array([])
+
     });
 
-    // Listen to form changes and propagate them
-    this.form.valueChanges.subscribe(value => {
-      if (this.onChange) {
-        // Transform to the required format
+    // Transform form values reactively
+    effect(() => {
+      const value = this.form.value;
+      if (this.onChange && value?.entries) {
         const transformed = this.transformToOutput(value.entries);
         this.onChange(transformed);
       }
     });
+
+    // Load languages once
+    effect(() => {
+      this.apiService.getLanguages().pipe(take(1)).subscribe(
+        (langs: Language[]) => this.languages.set(langs)
+      );
+    });
+
   }
 
   get entriesFormArray(): FormArray {
     return this.form.get('entries') as FormArray;
+  }
+  getFilteredLanguages(index: number): Observable<Language[]> {
+    const control = this.entriesFormArray.at(index)?.get('lang');
+    if (!control) return of([]);
+
+    return control.valueChanges.pipe(
+      startWith(''),
+      map(value => this._filterLanguages(value))
+    );
+  }
+  private _filterLanguages(value: string): Language[] {
+    const filterValue = (value || '').toLowerCase();
+    return this.languages().filter(lang =>
+      lang.bcp47.toLowerCase().includes(filterValue) ||
+      lang.name.toLowerCase().includes(filterValue)
+    );
+  }
+
+  displayLanguage(language: Language | string): string {
+    if (!language) return '';
+    if (typeof language === 'string') return language;
+    return `${language.name} (${language.bcp47})`;
   }
 
   private createEntryFormGroup(lang: string) {
