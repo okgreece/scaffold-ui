@@ -1,13 +1,28 @@
-import {Component, Input, forwardRef, effect, signal} from '@angular/core';
-import { ControlValueAccessor, FormArray, FormBuilder, FormGroup, NG_VALUE_ACCESSOR, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, Input, forwardRef } from '@angular/core';
+import {
+  ControlValueAccessor,
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  NG_VALUE_ACCESSOR,
+  ReactiveFormsModule,
+  Validators
+} from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import {AsyncPipe, NgForOf, NgIf} from '@angular/common';
-import {map, Observable, of, startWith, take} from 'rxjs';
-import {ApiService, Language} from '../../api.service';
-import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
+import { AsyncPipe, NgForOf, NgIf } from '@angular/common';
+import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
+import { Observable, map, of, startWith } from 'rxjs';
+import { effect, signal } from '@angular/core';
+import { take } from 'rxjs/operators';
+import {ApiService} from '../../api.service';
+
+interface Language {
+  bcp47: string;
+  name: string;
+}
 
 @Component({
   selector: 'app-multilingual-field',
@@ -19,7 +34,6 @@ import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/mater
     MatButtonModule,
     MatIconModule,
     NgForOf,
-    NgIf,
     MatAutocomplete,
     MatOption,
     MatAutocompleteTrigger,
@@ -36,60 +50,78 @@ import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/mater
   styleUrl: './multilingual-field.component.css'
 })
 export class MultilingualFieldComponent implements ControlValueAccessor {
-  @Input() fieldLabel = 'Label'; // Can be 'Label', 'Description', or 'Alias'
+  @Input() fieldLabel = 'Label';
   @Input() defaultLanguage = 'en';
   languages = signal<Language[]>([]);
 
   form: FormGroup;
 
-  constructor(private fb: FormBuilder, private apiService: ApiService
-  ) {
+  constructor(private fb: FormBuilder, private apiService: ApiService) {
     this.form = this.fb.group({
       entries: this.fb.array([])
-
     });
 
-    // Transform form values reactively
-    effect(() => {
-      const value = this.form.value;
-      if (this.onChange && value?.entries) {
-        const transformed = this.transformToOutput(value.entries);
-        this.onChange(transformed);
-      }
-    });
+    // whenever the entries array changes, push the new value to the parent
+    this.entriesFormArray.valueChanges
+      .subscribe(entries => {
+        this.onChange(this.transformToOutput(entries));
+      });
 
-    // Load languages once
-    effect(() => {
-      this.apiService.getLanguages().pipe(take(1)).subscribe(
-        (langs: Language[]) => this.languages.set(langs)
-      );
-    });
-
+    // load list of available languages
+    this.apiService.getLanguages().pipe(take(1)).subscribe(
+      langs => this.languages.set(langs)
+    );
   }
 
   get entriesFormArray(): FormArray {
     return this.form.get('entries') as FormArray;
   }
+
+  onLanguageSelected(event: any, index: number): void {
+    const selectedLang = event.option.value;
+    const control = this.entriesFormArray.at(index);
+    control.patchValue({
+      lang: selectedLang.bcp47
+    });
+  }
+
   getFilteredLanguages(index: number): Observable<Language[]> {
     const control = this.entriesFormArray.at(index)?.get('lang');
     if (!control) return of([]);
 
     return control.valueChanges.pipe(
-      startWith(''),
-      map(value => this._filterLanguages(value))
+      startWith(control.value),
+      map(value => {
+        if (value === null || value === undefined) return this.languages();
+
+        // Handle both string input and Language object
+        const searchValue = typeof value === 'string' ? value : value?.bcp47 || '';
+        const filterValue = searchValue.toLowerCase();
+
+        return this.languages().filter(lang =>
+          lang.bcp47.toLowerCase().includes(filterValue) ||
+          lang.name.toLowerCase().includes(filterValue)
+        );
+      })
     );
   }
+
   private _filterLanguages(value: string): Language[] {
-    const filterValue = (value || '').toLowerCase();
+    if (!value) return this.languages();
+
+    const filterValue = value.toLowerCase();
     return this.languages().filter(lang =>
       lang.bcp47.toLowerCase().includes(filterValue) ||
       lang.name.toLowerCase().includes(filterValue)
     );
   }
 
-  displayLanguage(language: Language | string): string {
+  displayLanguage = (language: Language | string | null): string => {
     if (!language) return '';
-    if (typeof language === 'string') return language;
+    if (typeof language === 'string') {
+      const found = this.languages().find(l => l.bcp47 === language);
+      return found ? `${found.name} (${found.bcp47})` : language;
+    }
     return `${language.name} (${language.bcp47})`;
   }
 
@@ -100,18 +132,16 @@ export class MultilingualFieldComponent implements ControlValueAccessor {
     });
   }
 
-  // Transform form data to the required Wikibase format
   private transformToOutput(entries: any[]): Record<string, string> {
     const result: Record<string, string> = {};
     entries.forEach(entry => {
       if (entry.lang && entry.value) {
-        result[entry.lang] =  entry.value ;
+        result[entry.lang] = entry.value;
       }
     });
     return result;
   }
 
-  // Transform Wikibase format to form data
   private transformFromInput(value: Record<string, { value: string }> | null): any[] {
     if (!value) return [];
     return Object.entries(value).map(([lang, data]) => ({
@@ -137,16 +167,13 @@ export class MultilingualFieldComponent implements ControlValueAccessor {
   writeValue(value: any): void {
     const entries = this.transformFromInput(value);
 
-    // Clear existing entries
     while (this.entriesFormArray.length) {
       this.entriesFormArray.removeAt(0);
     }
 
-    // If no entries provided, add a default language
     if (entries.length === 0) {
       this.entriesFormArray.push(this.createEntryFormGroup(this.defaultLanguage));
     } else {
-      // Add all entries
       entries.forEach(entry => {
         this.entriesFormArray.push(this.createEntryFormGroup(entry.lang));
         const lastIndex = this.entriesFormArray.length - 1;

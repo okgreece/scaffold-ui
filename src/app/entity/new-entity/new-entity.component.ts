@@ -13,7 +13,7 @@ import {MatList, MatListItem} from '@angular/material/list';
 import {AsyncPipe, NgComponentOutlet, NgForOf, NgIf} from '@angular/common';
 import {MatProgressSpinner} from '@angular/material/progress-spinner';
 import {ActivatedRoute, RouterLink} from '@angular/router';
-import {catchError} from 'rxjs/operators';
+import {catchError, take} from 'rxjs/operators';
 import {StringPropertyComponent} from '../../property/string-property/string-property.component';
 import {WikibaseItemPropertyComponent} from '../../property/wikibase-item-property/wikibase-item-property.component';
 import {RdaTypeIconComponent} from '../rda-type-icon/rda-type-icon.component';
@@ -65,19 +65,16 @@ export class NewEntityComponent implements OnInit, OnDestroy{
   saving = signal(false);
   saveOperation$!: Observable<any>; // Add this property
 
-  constructor(private fb: FormBuilder, private entityService: EntityService, private route: ActivatedRoute,
-  private snackBar: MatSnackBar,
-) {
+  constructor(private fb: FormBuilder, private entityService: EntityService,
+    private route: ActivatedRoute, private snackBar: MatSnackBar) {
     this.entityForm = this.fb.group({
-      labels: [{}],
-      descriptions: [{}],
-      aliases: [{}],
-      claims: this.fb.group({}) // Add an empty FormGroup for claims
-
+      labels: [null],      // Changed to null initial value
+      descriptions: [null], // Changed to null initial value
+      aliases: [null],      // Changed to null initial value
+      claims: this.fb.group({})
     });
     this.submitResult$ = this.initSubmitResult();
-
-  }
+}
 
 
 
@@ -86,11 +83,19 @@ export class NewEntityComponent implements OnInit, OnDestroy{
     return this.submitSubject.pipe(
       filter(() => this.entityForm.valid),
       map(() => {
+        debugger;
+        const formValue = this.entityForm.value;
 
-        const wikibaseEntity: WikibaseEntity = {
-          ...this.entity, ...this.entityForm.value
+        const transformedEntity: WikibaseEntity = {
+          ...this.entity,
+          labels: formValue.labels,
+          descriptions: formValue.descriptions,
+          aliases: formValue.aliases,
+          claims: formValue.claims
         };
-        return wikibaseEntity;
+
+        return transformedEntity;
+
       }),
       switchMap(entity => {
         this.isSubmitting = true;
@@ -136,35 +141,42 @@ export class NewEntityComponent implements OnInit, OnDestroy{
   templates$!: Observable<Template[]>;
 
   hostInjector = inject(Injector);
+  loading = false;
 
-  ngOnInit() {
+  ngOnInit(): void {
+    this.loadTemplateData();
+  }
+
+  private loadTemplateData() {
+    this.loading = true;
+    this.entityForm.disable();
     this.templates$ = this.entityService.getTemplates();
-    this.templateId$ = this.route.paramMap.pipe(
-      map((params) => params.get('templateId')) // Get `templateId` param (it may be null if not present)
-    );
-    this.templateDetails$ = this.templateId$.pipe(
-      filter((templateId): templateId is string => !!templateId), // Only proceed if `templateId` exists
-      switchMap((templateId) =>
 
-        this.entityService.getTemplateById(templateId).pipe(
-          catchError((error) => {
-            // Handle errors and set an error message
-            this.errorMessage = error.message;
-            return of(null); // Return null if an error occurs
+    this.templateId$ = this.route.paramMap.pipe(
+      map(params => params.get('templateId'))
+    );
+
+    this.templateDetails$ = this.templateId$.pipe(
+      filter((id): id is string => !!id),
+      switchMap(id =>
+        this.entityService.getTemplateById(id).pipe(
+          catchError(err => {
+            this.errorMessage = err.message;
+            return of(null);
           })
         )
       )
     );
 
-    this.templateDetails$.subscribe((template) => {
+
+    this.templateDetails$.pipe(take(1)).subscribe(template => {
       if (template?.applicableProperties) {
         this.addTemplateProperties(template.applicableProperties);
+        this.loading = false;
+        this.entityForm.enable();
       }
     });
-
-
   }
-
   // Adds template properties dynamically to the form
   private addTemplateProperties(properties: ApplicableProperty[]): void {
     const claimsGroup = this.entityForm.get('claims') as FormGroup;
@@ -197,7 +209,8 @@ export class NewEntityComponent implements OnInit, OnDestroy{
         tap({
           next: (response: any) => {
             const entityId = response.id;
-            this.entityForm.reset();
+            this.loadTemplateData();
+
             this.snackBar.openFromComponent(HtmlSnackbarComponent, {
               data: `Entity saved successfully!<br><a target="_blank" href="http://wikibase.nlg.okfn.gr/wiki/Item:${entityId}">Entity ${entityId}</a>`,
               panelClass: ['html-snackbar'],

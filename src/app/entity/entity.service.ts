@@ -1,6 +1,6 @@
 import {inject, Injectable} from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {Observable, of, retry, throwError, timer} from 'rxjs';
+import {map, Observable, of, retry, throwError, timer} from 'rxjs';
 import { catchError,  shareReplay } from 'rxjs/operators';
 import { API_CONFIG } from '../app.config';
 export interface ApplicableProperty {
@@ -71,18 +71,18 @@ export class EntityService {
     )
   }
 
-  getEntity(itemId: string) {
-    return of({
-      id: itemId,
-      labels: {en: 'lol'},
-    });
-  }
-
   searchEntities(query: string) {
-    return of( [{
-      id: 'Q34',
-      labels: {en: 'lol'},
+    const url = `${this.entitiesEndpointBaseUrl}/search?term=${query}`;
 
-    }]);
+    return this.http.get(url).pipe(
+      map((response) => {
+        return response as any[];
+      }),
+      catchError(error => {
+        console.error(`Error searching term`, error);
+        return throwError(() => new Error('Failed to search. Please try again later.'))
+      })
+    )
   }
+
 }

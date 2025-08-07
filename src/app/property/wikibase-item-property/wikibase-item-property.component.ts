@@ -1,10 +1,11 @@
-import {Component, Input, OnInit} from '@angular/core';
-import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
-import {MatFormField, MatInput, MatLabel} from '@angular/material/input';
-import {AsyncPipe, NgForOf, NgIf} from '@angular/common';
-import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
-import {debounceTime, distinctUntilChanged, map, Observable, switchMap, tap} from 'rxjs';
-import {EntityService} from '../../entity/entity.service';
+import { Component, Input, OnInit, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { MatFormField, MatInput, MatLabel } from '@angular/material/input';
+import { AsyncPipe} from '@angular/common';
+import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
+import { debounceTime, distinctUntilChanged, map, Observable, of, switchMap, tap } from 'rxjs';
+import { EntityService } from '../../entity/entity.service';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-wikibase-item-property',
@@ -13,78 +14,62 @@ import {EntityService} from '../../entity/entity.service';
     MatInput,
     MatLabel,
     MatFormField,
-    NgIf,
     MatAutocompleteTrigger,
     MatAutocomplete,
     MatOption,
     AsyncPipe,
-    NgForOf,
   ],
   templateUrl: './wikibase-item-property.component.html',
   styleUrl: './wikibase-item-property.component.css'
 })
-export class WikibaseItemPropertyComponent implements OnInit
-{
-  private entityLabels = new Map<string, string>();
-  labelLoading = new Set<string>();
+export class WikibaseItemPropertyComponent implements OnInit {
+  private entityLabels = signal(new Map<string, string>());
+  filteredOptions$: Observable<any[]> | undefined;
 
-  displayFn = (itemId: string): string => {
-    if (!itemId) return '';
+  @Input() config!: any;
+  @Input() formGroup!: FormGroup;
 
-    // If we don't have the label yet and aren't already loading it
-    if (!this.entityLabels.has(itemId) && !this.labelLoading.has(itemId)) {
-      this.labelLoading.add(itemId);
-
-      this.entityService.getEntity(itemId).subscribe({
-        next: (entity) => {
-          if (entity?.labels?.en) {
-            this.entityLabels.set(itemId, entity.labels.en);
-            this.labelLoading.delete(itemId);
-            // Force the input to update its display value
-            this.control.updateValueAndValidity();
-          }
-        },
-        error: () => {
-          this.labelLoading.delete(itemId);
-        }
-      });
-    }
-
-    // Return the cached label if we have it, otherwise the ID
-    return this.entityLabels.get(itemId) || itemId;
-  }
+  constructor(private entityService: EntityService) {}
 
   ngOnInit(): void {
+    // Initialize with default if provided first
+    if (this.config.default && this.config.defaultLabel && this.config.defaultEntity) {
+      const labels = new Map(this.entityLabels());
+      labels.set(this.config.defaultEntity, this.config.defaultLabel);
+      this.entityLabels.set(labels);
+
+      if (this.control) {
+        this.control.setValue(this.config.defaultEntity, { emitEvent: false });
+      }
+    }
+
     this.filteredOptions$ = this.control.valueChanges.pipe(
       debounceTime(300),
       distinctUntilChanged(),
       switchMap(value => {
-        if (typeof value === 'string' && value) {
-          return this.searchEntities(value).pipe(
-            tap(results => {
-              // Store labels from search results
-              results.forEach(entity => {
-                if (entity.labels?.en) {
-                  this.entityLabels.set(entity.id, entity.labels.en);
-                }
-              });
-            })
-          );
+        if (typeof value === 'string') {
+          // If it's the initial state and we have a default entity
+          if (!value && this.config.defaultEntity) {
+            const defaultEntity = [{
+              id: this.config.defaultEntity,
+              labels: { en: this.config.defaultLabel }
+            }];
+            this.updateLabels(defaultEntity);
+            return of(defaultEntity);
+          }
+
+          // Only search if we have 3 or more characters
+          if (value && value.length >= 3) {
+            return this.searchEntities(value).pipe(
+              tap(results => this.updateLabels(results))
+            );
+          }
         }
-        return [];
+        return of([]);
       })
     );
-
-    if (this.config.default && this.config.defaultLabel && this.config.defaultEntity) {
-      // Store the default label
-      this.entityLabels.set(this.config.default, this.config.defaultLabel);
-      // Set the default value in the control
-      if (this.control && !!this.config.defaultEntity) {
-        this.control.setValue(this.config.defaultEntity);
-      }
-    }
-
   }
+
   get control(): FormControl {
     const claims = this.formGroup?.get('claims');
     if (!claims || !this.config?.entity) {
@@ -93,25 +78,27 @@ export class WikibaseItemPropertyComponent implements OnInit
     return claims.get(this.config.entity) as FormControl;
   }
 
-
-  constructor(private entityService: EntityService) {
-    // Initialize the filteredOptions$ stream
-
+  displayFn = (itemId: string): string => {
+    if (!itemId) return '';
+    return this.entityLabels().get(itemId) || itemId;
   }
-
-
-
 
   private searchEntities(query: string): Observable<any[]> {
     return this.entityService.searchEntities(query).pipe(
-      map((results) => results.slice(0, 10)) // Limit to 10 results
+      map((results) => results.slice(0, 10))
     );
   }
 
-  filteredOptions$: Observable<any[]> | undefined;
+  private updateLabels(entities: any[]): void {
+    const labels = new Map(this.entityLabels());
+    entities.forEach(entity => {
+      if (entity.label) {
 
-  @Input() config!: any; // Configuration passed dynamically
-  @Input() formGroup!: FormGroup; // FormGroup for binding
+        labels.set(entity.id, entity.label);
+      }
+    });
+    this.entityLabels.set(labels);
+  }
 
   protected readonly Object = Object;
 }

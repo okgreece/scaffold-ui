@@ -23,8 +23,8 @@ button[type="button"] {
 
 .entry-row {
   display: flex;
-  gap: 16px;
-  align-items: flex-start;
+  gap: 8px;
+  align-items: start;
 }
 
 .lang-field {
@@ -32,5 +32,9 @@ button[type="button"] {
 }
 
 .value-field {
+  flex: 1;
+}
+
+mat-form-field {
   flex: 1;
 }
