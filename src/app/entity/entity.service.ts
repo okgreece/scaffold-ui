@@ -1,8 +1,9 @@
 import {inject, Injectable} from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import {HttpClient} from '@angular/common/http';
 import {map, Observable, of, retry, throwError, timer} from 'rxjs';
-import { catchError,  shareReplay } from 'rxjs/operators';
-import { API_CONFIG } from '../app.config';
+import {catchError, shareReplay} from 'rxjs/operators';
+import {API_CONFIG} from '../app.config';
+
 export interface ApplicableProperty {
   label: string;
   propertyType: string;
@@ -11,11 +12,19 @@ export interface ApplicableProperty {
   default?: string;
   defaultEntity?: string;
   defaultLabel?: string;
+  required?: boolean;
+
 }
 
-export interface Template { target: {entity: string; uri: string; label: string}; entity: string; label: string; uri: string;   applicableProperties?: ApplicableProperty[];}
+export interface Template {
+  target: { entity: string; uri: string; label: string };
+  entity: string;
+  label: string;
+  uri: string;
+  applicableProperties: ApplicableProperty[];
+}
 
-@Injectable({ providedIn: 'root' })
+@Injectable({providedIn: 'root'})
 export class EntityService {
   private readonly apiConfig = inject(API_CONFIG);
 
