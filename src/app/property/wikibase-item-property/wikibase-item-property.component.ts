@@ -6,6 +6,7 @@ import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/mat
 import { debounceTime, distinctUntilChanged, map, Observable, of, switchMap, tap } from 'rxjs';
 import { EntityService } from '../../entity/entity.service';
 import { toSignal } from '@angular/core/rxjs-interop';
+import {BasePropertyComponent} from '../base/base-property.component';
 
 @Component({
   selector: 'app-wikibase-item-property',
@@ -22,14 +23,15 @@ import { toSignal } from '@angular/core/rxjs-interop';
   templateUrl: './wikibase-item-property.component.html',
   styleUrl: './wikibase-item-property.component.css'
 })
-export class WikibaseItemPropertyComponent implements OnInit {
+export class WikibaseItemPropertyComponent extends BasePropertyComponent implements OnInit {
   private entityLabels = signal(new Map<string, string>());
   filteredOptions$: Observable<any[]> | undefined;
 
-  @Input() config!: any;
-  @Input() formGroup!: FormGroup;
 
-  constructor(private entityService: EntityService) {}
+
+  constructor(private entityService: EntityService) {
+    super();
+  }
 
   ngOnInit(): void {
     // Initialize with default if provided first
@@ -70,13 +72,7 @@ export class WikibaseItemPropertyComponent implements OnInit {
     );
   }
 
-  get control(): FormControl {
-    const claims = this.formGroup?.get('claims');
-    if (!claims || !this.config?.entity) {
-      throw new Error('FormGroup or config.entity is not properly initialized');
-    }
-    return claims.get(this.config.entity) as FormControl;
-  }
+
 
   displayFn = (itemId: string): string => {
     if (!itemId) return '';

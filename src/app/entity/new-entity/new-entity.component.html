@@ -25,17 +25,17 @@
     fieldLabel="Alias">
   </app-multilingual-field>
 
-
   <div formGroupName="claims">
-    <ng-container *ngFor="let property of (templateDetails$|async)?.applicableProperties">
+    <ng-container *ngFor="let property of (templateDetails$|async)?.applicableProperties; let i = index">
       <ng-container *ngComponentOutlet="componentMap[property.propertyType] ; injector: hostInjector
                                       inputs: {
                                         config: property,
-                                        formGroup: entityForm
+                                        formGroup: getPropertyFormGroupByOrder(i)
                                       }">
       </ng-container>
     </ng-container>
   </div>
+
 
   <button mat-raised-button color="primary" type="submit" [disabled]="entityForm.invalid">
     Submit

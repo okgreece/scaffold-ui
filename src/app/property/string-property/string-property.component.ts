@@ -2,6 +2,7 @@ import {Component, Input, OnInit} from '@angular/core';
 import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatFormField, MatInput, MatLabel} from '@angular/material/input';
 import {NgIf} from '@angular/common';
+import {BasePropertyComponent} from '../base/base-property.component';
 
 @Component({
   selector: 'app-string-property',
@@ -15,7 +16,8 @@ import {NgIf} from '@angular/common';
   templateUrl: './string-property.component.html',
   styleUrl: './string-property.component.css'
 })
-export class StringPropertyComponent implements OnInit
+export class StringPropertyComponent extends BasePropertyComponent
+   implements OnInit
 {
 
   ngOnInit(): void {
@@ -24,15 +26,8 @@ export class StringPropertyComponent implements OnInit
       this.control?.setValue(this.config.default);
 
   }
-  get control(): FormControl  {
-    // Access through the claims FormGroup
-    const claimsGroup = this.formGroup.get('claims')!;
-debugger;
-    return claimsGroup.get(this.config.entity) as FormControl;
-  }
 
 
-  @Input() config!: any; // Configuration passed dynamically
-  @Input() formGroup!: FormGroup; // FormGroup for binding
+
 
 }

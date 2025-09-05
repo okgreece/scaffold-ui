@@ -4,7 +4,7 @@ import {map, Observable, of, retry, throwError, timer} from 'rxjs';
 import {catchError, shareReplay} from 'rxjs/operators';
 import {API_CONFIG} from '../app.config';
 
-export interface ApplicableProperty {
+export interface GenericProperty {
   label: string;
   propertyType: string;
   entity: string;
@@ -13,6 +13,20 @@ export interface ApplicableProperty {
   defaultEntity?: string;
   defaultLabel?: string;
   required?: boolean;
+}
+
+export interface QualifierProperty extends GenericProperty {}
+
+export interface ApplicableProperty extends GenericProperty {
+  label: string;
+  propertyType: string;
+  entity: string;
+  uri: string;
+  default?: string;
+  defaultEntity?: string;
+  defaultLabel?: string;
+  required?: boolean;
+  qualifiers?: Array<QualifierProperty>;
 
 }
 

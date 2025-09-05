@@ -1,0 +1,37 @@
+<div class="property-container mb-4">
+  <div [formGroup]="edtfForm" class="flex gap-4 mb-2">
+    <mat-form-field class="w-2/3">
+      <mat-label>{{config.label}} (Date)</mat-label>
+      <input matInput
+             formControlName="date"
+             [matDatepicker]="picker"
+             placeholder="YYYY-MM-DD">
+      <mat-datepicker-toggle matIconSuffix [for]="picker">
+        <mat-icon matDatepickerToggleIcon>calendar_today</mat-icon>
+      </mat-datepicker-toggle>
+      <mat-datepicker #picker></mat-datepicker>
+      <mat-error *ngIf="edtfForm.get('date')?.errors?.['required']">
+        Date is required
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field class="w-1/3">
+      <mat-label>Time</mat-label>
+      <input matInput
+             formControlName="time"
+             [ngxMatTimepicker]="timepicker"
+             placeholder="HH:mm">
+      <mat-icon matSuffix (click)="timepicker.open()">schedule</mat-icon>
+      <ngx-mat-timepicker #timepicker></ngx-mat-timepicker>
+    </mat-form-field>
+  </div>
+
+  <app-qualifier
+    *ngIf="config.qualifiers?.length"
+    [qualifierForm]="qualifierForm"
+    [propertyConfig]="config"
+    [componentMap]="componentMap"
+    [hostInjector]="hostInjector">
+  </app-qualifier>
+
+</div>
