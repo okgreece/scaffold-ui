@@ -1,6 +1,5 @@
-import {Component, inject, Injector, OnDestroy, OnInit, signal} from '@angular/core';
+import { Component, inject, Injector, OnDestroy, OnInit, signal} from '@angular/core';
 import {
-  AbstractControl,
   FormArray,
   FormBuilder,
   FormGroup,
@@ -14,20 +13,17 @@ import {AsyncPipe, NgComponentOutlet, NgForOf, NgIf} from '@angular/common';
 import {MatProgressSpinner} from '@angular/material/progress-spinner';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {catchError, take} from 'rxjs/operators';
-import {StringPropertyComponent} from '../../property/string-property/string-property.component';
-import {EdtfPropertyComponent} from '../../property/edtf-property/edtf-property.component';
-import {WikibaseItemPropertyComponent} from '../../property/wikibase-item-property/wikibase-item-property.component';
 import {RdaTypeIconComponent} from '../rda-type-icon/rda-type-icon.component';
-import {MatError, MatFormField, MatInput, MatLabel} from '@angular/material/input';
-import {MatButton, MatIconButton} from '@angular/material/button';
+import {MatError} from '@angular/material/input';
+import {MatButton} from '@angular/material/button';
 import {WikibaseEntity} from '../../model/wikibase-entity';
-import {MatIcon} from '@angular/material/icon';
 import {
   MultilingualFieldComponent
 } from '../../common/controls/multilingual-field/multilingual-field.component';
-import {transformControlsToLangValueMap} from '../../common/form-utils';
 import {MatSnackBar} from '@angular/material/snack-bar';
 import {HtmlSnackbarComponent} from '../../common/controls/html-snackbar/html-snackbar.component';
+import {PROPERTY_COMPONENTS} from '../../property/property-components';
+import {API_CONFIG} from '../../app.config';
 
 @Component({
   selector: 'app-template-application-new-entity',
@@ -38,8 +34,6 @@ import {HtmlSnackbarComponent} from '../../common/controls/html-snackbar/html-sn
     MatList,
     MatListItem,
     MatProgressSpinner,
-    NgForOf,
-    NgIf,
     AsyncPipe,
     RouterLink,
     NgComponentOutlet,
@@ -55,21 +49,19 @@ export class NewEntityComponent implements OnInit, OnDestroy{
   private submitSubject = new Subject<void>();
   submitResult$: Observable<any>;
   isSubmitting = false;
-  defaultLanguage = 'en';
   templateId$!: Observable<string | null>; // Observable for the route parameter
   errorMessage: string | null = null; // To store error messages
   templateDetails$!: Observable<Template | null>; // Holds the result of template details
-  componentMap: Record<string, any> = {
-    String:       StringPropertyComponent,
-    WikibaseItem:       WikibaseItemPropertyComponent,
-    Edtf:       EdtfPropertyComponent,
-  };
+  readonly componentMap = PROPERTY_COMPONENTS;
+
   saving = signal(false);
   saveOperation$!: Observable<any>; // Add this property
   private propertyGroupsByOrder: FormGroup[] = [];
+  private readonly apiConfig = inject(API_CONFIG);
 
   constructor(private fb: FormBuilder, private entityService: EntityService,
               private route: ActivatedRoute, private snackBar: MatSnackBar) {
+
     this.entityForm = this.fb.group({
       labels: [null],
       descriptions: [null],
@@ -124,7 +116,7 @@ export class NewEntityComponent implements OnInit, OnDestroy{
       if (template?.applicableProperties) {
         // Reset per-load state
         this.propertyGroupsByOrder = [];
-        // Also reset claims group to avoid leftovers between loads
+        // Also reset the claims group to avoid leftovers between loads
         const claims = this.entityForm.get('claims') as FormGroup;
         Object.keys(claims.controls).forEach(k => claims.removeControl(k));
 
@@ -195,56 +187,26 @@ export class NewEntityComponent implements OnInit, OnDestroy{
       filter(() => this.entityForm.valid),
       map(() => {
         const formValue = this.entityForm.value;
-        const transformedClaims: any = {};
-
-        // For each claim key in the form
-        Object.keys(formValue.claims).forEach(claimKey => {
-          const claimValue = formValue.claims[claimKey];
-
-          if (Array.isArray(claimValue)) {
-            // Multiple statements for the same property
-            const items = claimValue
-              .map(item => {
-                if (item && typeof item === 'object' && 'value' in item) {
-                  const qualifiers = item.qualifiers ?? {};
-                  return {
-                    value: item.value,
-                    qualifiers: this.transformQualifiers(qualifiers)
-                  };
-                }
-                // Fallback for primitive values
-                return { value: item };
-              })
-              // Drop empty items
-              .filter(it => it.value !== null && it.value !== '' && it.value !== undefined);
-
-            if (items.length === 1) {
-              transformedClaims[claimKey] = items[0];
-            } else if (items.length > 1) {
-              transformedClaims[claimKey] = items;
-            }
-            // Do not include empty arrays
-          } else if (claimValue && typeof claimValue === 'object' && 'value' in claimValue && 'qualifiers' in claimValue) {
-            // Single structured statement
-            transformedClaims[claimKey] = {
-              value: claimValue.value,
-              qualifiers: this.transformQualifiers(claimValue.qualifiers)
-            };
-          } else {
-            // Simple single value
-            transformedClaims[claimKey] = claimValue;
-          }
-        });
-
         const transformedEntity: WikibaseEntity = {
-          ...this.entity,
-          labels: formValue.labels,
-          descriptions: formValue.descriptions,
-          aliases: formValue.aliases,
-          claims: transformedClaims
+          ...this.entity
         };
-        return transformedEntity;
 
+
+          transformedEntity.labels = formValue.labels;
+
+          transformedEntity.descriptions =formValue.descriptions;
+
+
+          transformedEntity.aliases = formValue.aliases;
+
+
+        // Transform claims
+        const transformedClaims = this.transformClaims(formValue.claims);
+        if (Object.keys(transformedClaims).length > 0) {
+          transformedEntity.claims = transformedClaims;
+        }
+
+        return transformedEntity;
       }),
       tap(() => this.saving.set(true)),
       switchMap(entity => {
@@ -257,11 +219,11 @@ export class NewEntityComponent implements OnInit, OnDestroy{
               this.loadTemplateData();
 
               this.snackBar.openFromComponent(HtmlSnackbarComponent, {
-                data: `Entity saved successfully!<br><a target="_blank" href="http://wikibase.nlg.okfn.gr/wiki/Item:${entityId}">Entity ${entityId}</a>`,
+                data: `Entity saved successfully!<br><a target="_blank" href="${this.apiConfig.wikibaseUrl}/wiki/Item:${entityId}">Entity ${entityId}</a>`,
                 panelClass: ['html-snackbar'],
               });
             },
-            error: (error) => {
+            error: () => {
               this.snackBar.open(
                 'Failed to save entity. Please try again.',
                 'Close',
@@ -281,6 +243,65 @@ export class NewEntityComponent implements OnInit, OnDestroy{
       })
     );
   }
+/*
+  private removeEmptyValues(obj: Record<string, any>): Record<string, any> {
+    return Object.entries(obj).reduce((acc, [key, value]) => {
+      if (value !== null && value !== undefined && value !== '') {
+        acc[key] = value;
+      }
+      return acc;
+    }, {} as Record<string, any>);
+  }*/
+
+  private transformClaims(claims: any): any {
+    const transformed: any = {};
+
+    Object.entries(claims).forEach(([claimKey, claimValue]) => {
+      if (Array.isArray(claimValue)) {
+        // Handle array of statements
+        const processedStatements = claimValue
+          .map(item => this.processStatement(item))
+          .filter(item => item !== null);
+
+        if (processedStatements.length === 1) {
+          transformed[claimKey] = processedStatements[0];
+        } else if (processedStatements.length > 1) {
+          transformed[claimKey] = processedStatements;
+        }
+      } else if (claimValue && typeof claimValue === 'object') {
+        // Handle a single statement
+        const processedStatement = this.processStatement(claimValue);
+        if (processedStatement !== null) {
+          transformed[claimKey] = processedStatement;
+        }
+      } else if (claimValue !== null && claimValue !== undefined && claimValue !== '') {
+        // Handle primitive values
+        transformed[claimKey] = claimValue;
+      }
+    });
+
+    return transformed;
+  }
+
+  private processStatement(statement: any): any | null {
+    if (!statement || !statement.value || statement.value === '') {
+      return null;
+    }
+
+    const result: any = {
+      value: statement.value
+    };
+
+    if (statement.qualifiers) {
+      const transformedQualifiers = this.transformQualifiers(statement.qualifiers);
+      if (Object.keys(transformedQualifiers).length > 0) {
+        result.qualifiers = transformedQualifiers;
+      }
+    }
+
+    return result;
+  }
+
 
   private transformQualifiers(qualifiers: any): any {
     const transformed: any = {};
@@ -290,7 +311,7 @@ export class NewEntityComponent implements OnInit, OnDestroy{
 
       if (Array.isArray(qualifierValue)) {
         // If it's an array, filter out empty values
-        const nonEmptyValues = qualifierValue.filter(v => v !== null && v !== '');
+        const nonEmptyValues = qualifierValue.filter(v => v !== null && v.value !== '');
         if (nonEmptyValues.length > 1) {
           transformed[qualifierKey] = nonEmptyValues;
         } else if (nonEmptyValues.length === 1) {

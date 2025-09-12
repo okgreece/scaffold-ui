@@ -3,6 +3,7 @@ import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatFormField, MatInput, MatLabel} from '@angular/material/input';
 import {NgIf} from '@angular/common';
 import {BasePropertyComponent} from '../base/base-property.component';
+import {QualifierComponent} from '../qualifier/qualifier.component';
 
 @Component({
   selector: 'app-string-property',
@@ -11,7 +12,8 @@ import {BasePropertyComponent} from '../base/base-property.component';
     MatInput,
     MatLabel,
     MatFormField,
-    NgIf
+    NgIf,
+    QualifierComponent
   ],
   templateUrl: './string-property.component.html',
   styleUrl: './string-property.component.css'
@@ -21,10 +23,17 @@ export class StringPropertyComponent extends BasePropertyComponent
 {
 
   ngOnInit(): void {
-    if(!!this.control &&
-      this.config.default !== '_')
-      this.control?.setValue(this.config.default);
+    this.initializeQualifiers();
 
+    if (!!this.control) {
+      const defaultValue = this.config().default;
+      // Only set value if default is not "_" and not empty
+      if (defaultValue && defaultValue !== '_') {
+        this.control.setValue(defaultValue);
+      } else {
+        this.control.setValue(''); // Set empty string instead of "_"
+      }
+    }
   }
 
 

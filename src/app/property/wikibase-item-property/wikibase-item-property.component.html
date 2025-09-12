@@ -1,12 +1,12 @@
 @if (control) {
   <mat-form-field appearance="fill" class="w-full">
-    <mat-label>{{ config.label }}</mat-label>
+    <mat-label>{{ config().label }}</mat-label>
     <input
       type="text"
       matInput
       [formControl]="control"
       [matAutocomplete]="auto"
-      [placeholder]="config.defaultLabel || ''"
+      [placeholder]="config().defaultLabel || ''"
     />
     <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayFn">
       @if (filteredOptions$ | async; as options) {
@@ -18,4 +18,10 @@
       }
     </mat-autocomplete>
   </mat-form-field>
+  <app-qualifier
+    *ngIf="config().qualifiers?.length"
+    [qualifierForm]="qualifierForm"
+    [propertyConfig]="config()"
+    [hostInjector]="hostInjector">
+  </app-qualifier>
 }

@@ -7,6 +7,7 @@ import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
 
 export interface ApiConfig {
   baseUrl: string;
+  wikibaseUrl: string;
   endpoints: {
     templates: string;
     entities: string;
@@ -20,6 +21,7 @@ export const API_CONFIG = new InjectionToken<ApiConfig>('api.config');
 
 export const apiConfig: ApiConfig = {
   baseUrl: 'http://localhost:3000',
+  wikibaseUrl: 'https://wikibase2.nlg.okfn.gr',
   endpoints: {
     templates: '/templates',
     entities: '/entities',

@@ -3,8 +3,9 @@ import {FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Val
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
-import {KeyValuePipe, NgComponentOutlet, NgForOf, NgIf} from '@angular/common';
+import {JsonPipe, KeyValuePipe, NgComponentOutlet, NgForOf, NgIf} from '@angular/common';
 import { ApplicableProperty, QualifierProperty } from '../../entity/entity.service';
+import {PROPERTY_COMPONENTS} from '../property-components';
 
 @Component({
   selector: 'app-qualifier',
@@ -17,17 +18,15 @@ import { ApplicableProperty, QualifierProperty } from '../../entity/entity.servi
     NgForOf,
     NgComponentOutlet,
     NgIf,
-    KeyValuePipe
+    KeyValuePipe,
   ],
   template: `
     <ng-container *ngIf="qualifierGroups.size > 0">
       <div class="ml-8 mt-2 border-l-2 border-gray-200 pl-4">
         <div *ngFor="let group of qualifierGroups | keyvalue" class="mb-4">
           <div class="text-sm font-medium mb-2">{{group.value.label}}</div>
-
           <div *ngFor="let control of group.value.formArray.controls; let i = index"
                class="flex items-center gap-2 mb-2 p-2 bg-gray-50 rounded">
-
             <div class="flex-1">
               <ng-container *ngComponentOutlet="componentMap[group.value.propertyType];
                                               injector: hostInjector;
@@ -52,12 +51,15 @@ import { ApplicableProperty, QualifierProperty } from '../../entity/entity.servi
 export class QualifierComponent implements OnInit {
   @Input() qualifierForm!: FormGroup;
   @Input() propertyConfig!: ApplicableProperty;
-  @Input() componentMap!: Record<string, any>;
+  readonly componentMap = PROPERTY_COMPONENTS;
   @Input() hostInjector: any;
 
   qualifierGroups = new Map<string, {
     label: string;
     propertyType: string;
+    default?: string;
+    defaultEntity?: string;
+    defaultLabel?: string;
     formArray: FormArray<FormGroup>;
   }>();
 
@@ -99,7 +101,7 @@ export class QualifierComponent implements OnInit {
       qualifiers.forEach(qualifier => {
         // Create a FormGroup per qualifier item; child component will bind to 'value'
         const itemGroup = this.fb.group({
-          value: this.fb.control('', qualifier.required ? [Validators.required] : [])
+          value: this.fb.control(qualifier.default || '', qualifier.required ? [Validators.required] : [])
         });
         formArray.push(itemGroup);
       });
@@ -107,6 +109,9 @@ export class QualifierComponent implements OnInit {
       this.qualifierGroups.set(entity, {
         label: qualifiers[0].label,
         propertyType: qualifiers[0].propertyType,
+        defaultEntity: qualifiers[0].defaultEntity,
+        defaultLabel: qualifiers[0].defaultLabel,
+        default: qualifiers[0].default,
         formArray
       });
     });

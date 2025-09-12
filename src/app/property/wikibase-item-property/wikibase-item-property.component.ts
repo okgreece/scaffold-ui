@@ -1,12 +1,13 @@
-import { Component, Input, OnInit, signal } from '@angular/core';
+import {Component, input, Input, OnInit, signal} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatFormField, MatInput, MatLabel } from '@angular/material/input';
-import { AsyncPipe} from '@angular/common';
+import {AsyncPipe, NgIf} from '@angular/common';
 import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
 import { debounceTime, distinctUntilChanged, map, Observable, of, switchMap, tap } from 'rxjs';
-import { EntityService } from '../../entity/entity.service';
+import {ApplicableProperty, EntityService} from '../../entity/entity.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {BasePropertyComponent} from '../base/base-property.component';
+import {QualifierComponent} from '../qualifier/qualifier.component';
 
 @Component({
   selector: 'app-wikibase-item-property',
@@ -19,6 +20,8 @@ import {BasePropertyComponent} from '../base/base-property.component';
     MatAutocomplete,
     MatOption,
     AsyncPipe,
+    NgIf,
+    QualifierComponent,
   ],
   templateUrl: './wikibase-item-property.component.html',
   styleUrl: './wikibase-item-property.component.css'
@@ -29,19 +32,22 @@ export class WikibaseItemPropertyComponent extends BasePropertyComponent impleme
 
 
 
+
   constructor(private entityService: EntityService) {
     super();
   }
 
   ngOnInit(): void {
+    this.initializeQualifiers();
+
     // Initialize with default if provided first
-    if (this.config.default && this.config.defaultLabel && this.config.defaultEntity) {
+    if (this.config().default && this.config().defaultLabel && this.config().defaultEntity) {
       const labels = new Map(this.entityLabels());
-      labels.set(this.config.defaultEntity, this.config.defaultLabel);
+      labels.set(this.config().defaultEntity!, this.config().defaultLabel!);
       this.entityLabels.set(labels);
 
       if (this.control) {
-        this.control.setValue(this.config.defaultEntity, { emitEvent: false });
+        this.control.setValue(this.config().defaultEntity, { emitEvent: false });
       }
     }
 
@@ -51,10 +57,10 @@ export class WikibaseItemPropertyComponent extends BasePropertyComponent impleme
       switchMap(value => {
         if (typeof value === 'string') {
           // If it's the initial state and we have a default entity
-          if (!value && this.config.defaultEntity) {
+          if (!value && this.config().defaultEntity) {
             const defaultEntity = [{
-              id: this.config.defaultEntity,
-              labels: { en: this.config.defaultLabel }
+              id: this.config().defaultEntity,
+              labels: { en: this.config().defaultLabel }
             }];
             this.updateLabels(defaultEntity);
             return of(defaultEntity);
