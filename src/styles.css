@@ -15,3 +15,7 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 .html-snackbar a:hover {
   color: #ddd;
 }
+
+.active-link {
+  color: #007bff;
+}

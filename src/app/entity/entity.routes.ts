@@ -1,14 +1,36 @@
-import { Route } from '@angular/router';
+import { Routes } from '@angular/router';
 import { EntityComponent } from './entity.component';
 import { NewEntityComponent } from './new-entity/new-entity.component';
+import {NewEntityMenuComponent} from './new-entity/new-entity.menu.component';
 
-export const ENTITY_ROUTES: Route[] = [
+export const ENTITY_ROUTES: Routes = [
   {
-    path: 'entity',
+    path: '',
     component: EntityComponent,
     children: [
-      { path: 'new', component: NewEntityComponent },
-      { path: 'new/:templateId', component: NewEntityComponent }, // With entity
+      {
+        path: '',
+        redirectTo: 'new',
+        pathMatch: 'full'
+      },
+      {
+        path: 'new',
+        children: [
+          {
+            path: '',
+            component: NewEntityComponent
+          },
+          {
+            path: '',
+            component: NewEntityMenuComponent,
+            outlet: 'sidenav'
+          },
+          {
+            path: ':templateId',
+            component: NewEntityComponent
+          }
+        ]
+      }
     ]
   }
 ];

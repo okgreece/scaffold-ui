@@ -1,69 +1,68 @@
-@let templates = templates$ | async;
-
-@if (templates) {
-    <mat-list>
-      @for(template of templates; track template)  {
-      <mat-list-item>
-        <app-rda-type-icon [type]="template.target.label"></app-rda-type-icon>
-        <a [routerLink]="['/entity/new', template.entity]">{{ template.label }}</a>
-      </mat-list-item>
-      }
-    </mat-list>
-
-} @else {
-  <ng-template>
-    <mat-spinner></mat-spinner>
-  </ng-template>
-}
   <form [formGroup]="entityForm" (ngSubmit)="onSubmit()">
-    <app-multilingual-field
-      formControlName="labels"
-      fieldLabel="Label">
-    </app-multilingual-field>
+    <div class="flex flex-col">
+      <div class="flex flex-row gap-10">
+        <fieldset class="w-1/2">
+          <legend>Basic information</legend>
+          <app-multilingual-field
+            formControlName="labels"
+            fieldLabel="Label">
+          </app-multilingual-field>
 
-    <app-multilingual-field
-      formControlName="descriptions"
-      fieldLabel="Description">
-    </app-multilingual-field>
+          <app-multilingual-field
+            formControlName="descriptions"
+            fieldLabel="Description">
+          </app-multilingual-field>
 
-    <app-multilingual-field
-      formControlName="aliases"
-      fieldLabel="Alias">
-    </app-multilingual-field>
+          <app-multilingual-field
+            formControlName="aliases"
+            fieldLabel="Alias">
+          </app-multilingual-field>
+        </fieldset>
+        <fieldset>
+          <legend>Claims</legend>
+          <div formGroupName="claims" class="flex flex-col max-h-dvh overflow-y-auto">
+            @for(property of (templateDetails$|async)?.applicableProperties; track property; let i = $index) {
 
-    <div formGroupName="claims">
-      @for(property of (templateDetails$|async)?.applicableProperties; track property; let i = $index) {
-
-        <ng-container *ngComponentOutlet="componentMap[property.propertyType] ; injector: hostInjector
+              <ng-container *ngComponentOutlet="componentMap[property.propertyType] ; injector: hostInjector
                                       inputs: {
                                         config: property,
                                         formGroup: getPropertyFormGroupByOrder(i)
                                       }">
-        </ng-container>
+              </ng-container>
+            }
+          </div>
+
+        </fieldset>
+      </div>
+      <div>
+        <button mat-raised-button color="primary" type="submit" [disabled]="entityForm.invalid">
+          Submit
+        </button>
+        @let result = submitResult$ | async;
+        @if(result) {
+          <!-- Handle success response -->
+          <div class="success">
+            Submission successful!
+          </div>
         }
+        @if(errorMessage){
+          <mat-error>
+            {{ errorMessage }}
+          </mat-error>
+        }
+      </div>
     </div>
 
 
-    <button mat-raised-button color="primary" type="submit" [disabled]="entityForm.invalid">
-      Submit
-    </button>
-    @let result = submitResult$ | async;
-    @if(result) {
-      <!-- Handle success response -->
-      <div class="success">
-        Submission successful!
-      </div>
-    }
-    @if(errorMessage){
-    <mat-error>
-      {{ errorMessage }}
-    </mat-error>
-    }
+
+
 
   </form>
   @if(saveOperation$ | async){
     <ng-container></ng-container>
   }
+
+
 
 
 

@@ -1,0 +1,25 @@
+@let templatesGrouped = templatesGrouped$ | async;
+@if (templatesGrouped) {
+  <mat-list>
+    @for (group of templatesGrouped | keyvalue; track group.key) {
+      <div class="mb-4">
+        <div class="bg-gray-100 p-2 font-medium text-gray-700">
+          <app-rda-type-icon [type]="group.key"></app-rda-type-icon>
+
+        </div>
+
+        @for (template of group.value; track template.entity) {
+          <mat-list-item>
+            <a [routerLink]="['/entity/new', template.entity]"
+               routerLinkActive="active-template-link">
+              {{ template.label }}
+            </a>
+          </mat-list-item>
+        }
+      </div>
+      <mat-divider></mat-divider>
+    }
+  </mat-list>
+} @else {
+  <mat-spinner></mat-spinner>
+}

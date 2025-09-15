@@ -11,10 +11,11 @@
         <mat-autocomplete #auto="matAutocomplete"
                         [displayWith]="displayLanguage"
                         (optionSelected)="onLanguageSelected($event, i)">
-          <mat-option *ngFor="let lang of getFilteredLanguages(i) | async"
-                     [value]="lang">
+          @for((lang of getFilteredLanguages(i) | async); track lang)  {
+          <mat-option [value]="lang">
             {{lang.name}} ({{lang.bcp47}})
           </mat-option>
+          }
         </mat-autocomplete>
       </mat-form-field>
 

@@ -8,12 +8,9 @@ import {
 } from '@angular/forms';
 import {ApplicableProperty, EntityService, Template} from '../entity.service';
 import {filter, finalize, map, Observable, of, Subject, switchMap, tap} from 'rxjs';
-import {MatList, MatListItem} from '@angular/material/list';
-import {AsyncPipe, NgComponentOutlet, NgForOf, NgIf} from '@angular/common';
-import {MatProgressSpinner} from '@angular/material/progress-spinner';
-import {ActivatedRoute, RouterLink} from '@angular/router';
+import {AsyncPipe, NgComponentOutlet,} from '@angular/common';
+import {ActivatedRoute,} from '@angular/router';
 import {catchError, take} from 'rxjs/operators';
-import {RdaTypeIconComponent} from '../rda-type-icon/rda-type-icon.component';
 import {MatError} from '@angular/material/input';
 import {MatButton} from '@angular/material/button';
 import {WikibaseEntity} from '../../model/wikibase-entity';
@@ -31,13 +28,8 @@ import {API_CONFIG} from '../../app.config';
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    MatList,
-    MatListItem,
-    MatProgressSpinner,
     AsyncPipe,
-    RouterLink,
     NgComponentOutlet,
-    RdaTypeIconComponent,
     MatError,
     MatButton,
     MultilingualFieldComponent,
@@ -81,7 +73,6 @@ export class NewEntityComponent implements OnInit, OnDestroy{
     this.submitSubject.complete();
   }
 
-  templates$!: Observable<Template[]>;
 
   hostInjector = inject(Injector);
   loading = false;
@@ -93,7 +84,6 @@ export class NewEntityComponent implements OnInit, OnDestroy{
   private loadTemplateData() {
     this.loading = true;
     this.entityForm.disable();
-    this.templates$ = this.entityService.getTemplates();
 
     // Initialize the route-driven streams before using templateDetails$
     this.templateId$ = this.route.paramMap.pipe(

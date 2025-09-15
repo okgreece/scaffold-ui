@@ -1,6 +1,20 @@
-<h1>Entity Management</h1>
-<nav>
-  <a routerLink="new">Create Entity</a> |
-  <a routerLink="update">Update Entity</a>
-</nav>
-<router-outlet></router-outlet>
+
+  <div class="flex flex-row gap-15">
+    <div>
+      <h1>Entity Management</h1>
+      <nav>
+        <a routerLink="new"   routerLinkActive="active-link">Create Entity</a> |
+        <a routerLink="update">Update Entity</a>
+      </nav>
+      <nav>
+        <router-outlet name="sidenav"></router-outlet>
+
+      </nav>
+    </div>
+    <div>
+      <router-outlet></router-outlet>
+
+    </div>
+  </div>
+
+

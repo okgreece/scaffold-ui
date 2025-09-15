@@ -7,9 +7,9 @@
     fixedTopGap="64"
   >
     <mat-nav-list class="p-4 space-y-2">
-      <a mat-list-item routerLink="/dashboard">Dashboard</a>
-      <a mat-list-item routerLink="/projects">Projects</a>
-      <a mat-list-item routerLink="/settings">Settings</a>
+      <a mat-list-item routerLink="/entity">Entities</a>
+      <a mat-list-item routerLink="/template">Templates</a>
+      <a mat-list-item routerLink="/validation">Validation</a>
     </mat-nav-list>
   </mat-sidenav>
 
@@ -29,14 +29,14 @@
       </mat-toolbar>
 
       <!-- main grows to fill -->
-      <main class="flex-1 flex justify-center items-center p-6 overflow-auto bg-gray-50">
-        <div class="max-w-screen-md w-1/2">
+      <main class="flex-1 flex  items-center p-6 overflow-auto bg-gray-50">
+
           <router-outlet></router-outlet>
-        </div>
+
       </main>
       <!-- footer now pinned to bottom -->
       <footer class="p-4 text-center text-sm bg-white shadow-inner">
-        Developer by Open Knowledge Foundation Greece for the National Library of Greece
+        Developed by Open Knowledge Foundation Greece for the National Library of Greece
       </footer>
     </div>
   </mat-sidenav-content>
