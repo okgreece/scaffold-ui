@@ -1,6 +1,6 @@
   <form [formGroup]="entityForm" (ngSubmit)="onSubmit()">
     <div class="flex flex-col">
-      <div class="flex flex-row gap-10">
+      <div class="flex flex-col gap-10">
         <fieldset class="w-1/2">
           <legend>Basic information</legend>
           <app-multilingual-field
@@ -20,7 +20,7 @@
         </fieldset>
         <fieldset>
           <legend>Claims</legend>
-          <div formGroupName="claims" class="flex flex-col max-h-dvh overflow-y-auto">
+          <div formGroupName="claims" class="flex flex-col ">
             @for(property of (templateDetails$|async)?.applicableProperties; track property; let i = $index) {
 
               <ng-container *ngComponentOutlet="componentMap[property.propertyType] ; injector: hostInjector

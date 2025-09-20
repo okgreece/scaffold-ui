@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject } from '@angular/core';
+import {Component, Input, OnInit, inject, OnDestroy} from '@angular/core';
 import {FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import {JsonPipe, KeyValuePipe, NgComponentOutlet, NgForOf, NgIf} from '@angular/common';
 import { ApplicableProperty, QualifierProperty } from '../../entity/entity.service';
 import {PROPERTY_COMPONENTS} from '../property-components';
+import {Subject, takeUntil} from 'rxjs';
 
 @Component({
   selector: 'app-qualifier',
@@ -48,7 +49,7 @@ import {PROPERTY_COMPONENTS} from '../property-components';
     </ng-container>
   `
 })
-export class QualifierComponent implements OnInit {
+export class QualifierComponent implements OnInit, OnDestroy{
   @Input() qualifierForm!: FormGroup;
   @Input() propertyConfig!: ApplicableProperty;
   readonly componentMap = PROPERTY_COMPONENTS;
@@ -64,6 +65,7 @@ export class QualifierComponent implements OnInit {
   }>();
 
   private fb = inject(FormBuilder);
+  private destroy$ = new Subject<void>();
 
   ngOnInit() {
     console.log('QualifierComponent ngOnInit');
@@ -73,7 +75,9 @@ export class QualifierComponent implements OnInit {
     setTimeout(() => {
       this.qualifierGroups.forEach((group, entity) => {
         console.log(`Subscribing to FormArray changes for ${entity}`);
-        group.formArray.valueChanges.subscribe(values => {
+        const subscription = group.formArray.valueChanges
+          .pipe(takeUntil(this.destroy$))
+          .subscribe(values => {
           console.log(`FormArray ${entity} values changed:`, values);
         });
       });
@@ -123,5 +127,12 @@ export class QualifierComponent implements OnInit {
       entity: 'value'
     };
   }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
+
+  }
+
 }
 

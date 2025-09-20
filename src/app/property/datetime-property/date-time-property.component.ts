@@ -1,4 +1,4 @@
-import { Component, inject, Injector, OnInit } from '@angular/core';
+import {Component, inject, Injector, OnDestroy, OnInit} from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -9,6 +9,7 @@ import { NgIf } from '@angular/common';
 import { NgxMatTimepickerModule } from 'ngx-mat-timepicker';
 import { QualifierComponent } from '../qualifier/qualifier.component';
 import { BasePropertyComponent } from '../base/base-property.component';
+import {Subject, Subscription, takeUntil} from 'rxjs';
 
 @Component({
   selector: 'app-edtf-property',
@@ -27,7 +28,7 @@ import { BasePropertyComponent } from '../base/base-property.component';
   templateUrl: 'edtf-property.component.html',
   styleUrl: 'edtf-property.component.css',
 })
-export class DateTimePropertyComponent extends BasePropertyComponent implements OnInit {
+export class DateTimePropertyComponent extends BasePropertyComponent implements OnInit, OnDestroy {
   dateTimeForm: FormGroup;
 
   constructor() {
@@ -37,8 +38,17 @@ export class DateTimePropertyComponent extends BasePropertyComponent implements 
       time: ['']
     });
   }
+  private destroy$ = new Subject<void>();
 
-  ngOnInit() {
+  override ngOnDestroy() {
+    super.ngOnDestroy();
+    this.destroy$.next();
+    this.destroy$.complete();
+
+  }
+
+  override ngOnInit() {
+    super.ngOnInit();
     this.initializeQualifiers();
     const defaultValue = this.formGroup().get('value')?.value;
     if (defaultValue) {
@@ -52,7 +62,9 @@ export class DateTimePropertyComponent extends BasePropertyComponent implements 
       }, { emitEvent: false });
     }
 
-    this.dateTimeForm.valueChanges.subscribe(() => {
+    this.dateTimeForm.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
       this.updateStructuredValue();
     });
   }

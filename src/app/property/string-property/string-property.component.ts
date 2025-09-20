@@ -22,7 +22,8 @@ export class StringPropertyComponent extends BasePropertyComponent
    implements OnInit
 {
 
-  ngOnInit(): void {
+  override ngOnInit(): void {
+    super.ngOnInit();
     this.initializeQualifiers();
 
     if (!!this.control) {

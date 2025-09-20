@@ -1,16 +1,13 @@
-import {Component, Input, inject, Injectable, input, InputSignal, Injector} from '@angular/core';
+import {Component, Input, inject, Injectable, input, InputSignal, Injector, OnInit, OnDestroy} from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ApplicableProperty } from '../../entity/entity.service';
-import { StringPropertyComponent } from '../string-property/string-property.component';
-import { WikibaseItemPropertyComponent } from '../wikibase-item-property/wikibase-item-property.component';
-import { EdtfPropertyComponent } from '../edtf-property/edtf-property.component';
 
 
 @Component({
   template: '',
   standalone: true
 })
-export abstract class BasePropertyComponent {
+export abstract class BasePropertyComponent implements OnInit, OnDestroy {
   config: InputSignal<ApplicableProperty> = input.required<ApplicableProperty>();
   formGroup: InputSignal<FormGroup<any>> = input.required<FormGroup>();
 
@@ -19,34 +16,56 @@ export abstract class BasePropertyComponent {
   qualifierForm: FormGroup;
   hostInjector = inject(Injector);
 
+  // Cache the control to avoid repeated lookups
+  private _cachedControl: FormControl | null = null;
+  private _lastConfigEntity: string | null = null;
 
   constructor() {
     this.qualifierForm = this.fb.group({});
   }
 
-  get control(): FormControl {
+  ngOnInit() {
+    // Initialize the cached control
+    this._initializeControl();
+  }
+
+  ngOnDestroy() {
+    this._cachedControl = null;
+  }
+
+  private _initializeControl(): void {
     if (!this.formGroup || !this.config().entity) {
       throw new Error('FormGroup or config.entity is not properly initialized');
     }
 
+    const currentEntity = this.config().entity;
+
+    // Only recalculate if the entity changed
+    if (this._cachedControl && this._lastConfigEntity === currentEntity) {
+      return;
+    }
+
     // Check if this is a qualifier (has direct 'value' control)
     if (this.formGroup().get('value')) {
-      return this.formGroup().get('value') as FormControl;
+      this._cachedControl = this.formGroup().get('value') as FormControl;
+    } else {
+      // Otherwise, it's a main property (look in claims)
+      const claims = this.formGroup().get('claims');
+      if (!claims) {
+        throw new Error('Claims formGroup not found');
+      }
+      this._cachedControl = claims.get(currentEntity) as FormControl;
     }
 
-    // Otherwise, it's a main property (look in claims)
-    const claims = this.formGroup().get('claims');
-    if (!claims) {
-      throw new Error('Claims formGroup not found');
-    }
-    return claims.get(this.config().entity) as FormControl;
+    this._lastConfigEntity = currentEntity;
   }
 
-  protected updateValue(value: any) {
-    if (this.control) {
-      this.control.setValue(value);
-      this.control.markAsTouched();
+  get control(): FormControl {
+    // Return cached control or reinitialize if needed
+    if (!this._cachedControl || this._lastConfigEntity !== this.config().entity) {
+      this._initializeControl();
     }
+    return this._cachedControl!;
   }
 
   protected initializeQualifiers() {

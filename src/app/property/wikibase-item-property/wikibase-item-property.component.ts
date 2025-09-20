@@ -1,13 +1,31 @@
-import {Component, input, Input, OnInit, signal} from '@angular/core';
+import {Component, input, Input, OnDestroy, OnInit, signal} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatFormField, MatInput, MatLabel } from '@angular/material/input';
 import {AsyncPipe, NgIf} from '@angular/common';
-import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
-import { debounceTime, distinctUntilChanged, map, Observable, of, switchMap, tap } from 'rxjs';
+import {
+  MatAutocomplete,
+  MatAutocompleteSelectedEvent,
+  MatAutocompleteTrigger,
+  MatOption
+} from '@angular/material/autocomplete';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  Observable,
+  of,
+  startWith,
+  Subject,
+  switchMap,
+  takeUntil,
+  tap
+} from 'rxjs';
 import {ApplicableProperty, EntityService} from '../../entity/entity.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {BasePropertyComponent} from '../base/base-property.component';
 import {QualifierComponent} from '../qualifier/qualifier.component';
+import {DisplayLabelPipe} from './pipes/display-label.pipe';
+import {catchError, shareReplay} from 'rxjs/operators';
 
 @Component({
   selector: 'app-wikibase-item-property',
@@ -22,6 +40,7 @@ import {QualifierComponent} from '../qualifier/qualifier.component';
     AsyncPipe,
     NgIf,
     QualifierComponent,
+    DisplayLabelPipe,
   ],
   templateUrl: './wikibase-item-property.component.html',
   styleUrl: './wikibase-item-property.component.css'
@@ -29,6 +48,7 @@ import {QualifierComponent} from '../qualifier/qualifier.component';
 export class WikibaseItemPropertyComponent extends BasePropertyComponent implements OnInit {
   private entityLabels = signal(new Map<string, string>());
   filteredOptions$: Observable<any[]> | undefined;
+  private destroy$ = new Subject<void>();
 
 
 
@@ -36,8 +56,16 @@ export class WikibaseItemPropertyComponent extends BasePropertyComponent impleme
   constructor(private entityService: EntityService) {
     super();
   }
+  optionSelected(event: MatAutocompleteSelectedEvent): void {
+    // Set the selected value to the form control
+    this.control.setValue(event.option.value);
 
-  ngOnInit(): void {
+    // Force close the panel
+    event.option.deselect();
+  }
+
+  override ngOnInit(): void {
+    super.ngOnInit();
     this.initializeQualifiers();
 
     // Initialize with default if provided first
@@ -52,6 +80,7 @@ export class WikibaseItemPropertyComponent extends BasePropertyComponent impleme
     }
 
     this.filteredOptions$ = this.control.valueChanges.pipe(
+      takeUntil(this.destroy$),
       debounceTime(300),
       distinctUntilChanged(),
       switchMap(value => {
@@ -76,14 +105,14 @@ export class WikibaseItemPropertyComponent extends BasePropertyComponent impleme
         return of([]);
       })
     );
+
   }
-
-
 
   displayFn = (itemId: string): string => {
     if (!itemId) return '';
     return this.entityLabels().get(itemId) || itemId;
   }
+
 
   private searchEntities(query: string): Observable<any[]> {
     return this.entityService.searchEntities(query).pipe(
@@ -103,4 +132,5 @@ export class WikibaseItemPropertyComponent extends BasePropertyComponent impleme
   }
 
   protected readonly Object = Object;
+
 }

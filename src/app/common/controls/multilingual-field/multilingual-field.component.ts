@@ -1,4 +1,4 @@
-import { Component, Input, forwardRef } from '@angular/core';
+import {Component, forwardRef, Input, OnDestroy, signal} from '@angular/core';
 import {
   ControlValueAccessor,
   FormArray,
@@ -8,15 +8,14 @@ import {
   ReactiveFormsModule,
   Validators
 } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { AsyncPipe, NgForOf, NgIf } from '@angular/common';
-import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
-import { Observable, map, of, startWith } from 'rxjs';
-import { effect, signal } from '@angular/core';
-import { take } from 'rxjs/operators';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatInputModule} from '@angular/material/input';
+import {MatButtonModule} from '@angular/material/button';
+import {MatIconModule} from '@angular/material/icon';
+import {AsyncPipe, NgForOf} from '@angular/common';
+import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
+import {map, Observable, of, startWith, Subject, takeUntil} from 'rxjs';
+import {take} from 'rxjs/operators';
 import {ApiService} from '../../api.service';
 
 interface Language {
@@ -49,26 +48,32 @@ interface Language {
   templateUrl: './multilingual-field.component.html',
   styleUrl: './multilingual-field.component.css'
 })
-export class MultilingualFieldComponent implements ControlValueAccessor {
+export class MultilingualFieldComponent implements ControlValueAccessor, OnDestroy {
   @Input() fieldLabel = 'Label';
   @Input() defaultLanguage = 'en';
   languages = signal<Language[]>([]);
 
   form: FormGroup;
+  private destroy$ = new Subject<void>();
 
   constructor(private fb: FormBuilder, private apiService: ApiService) {
     this.form = this.fb.group({
       entries: this.fb.array([])
     });
 
-    // whenever the entries array changes, push the new value to the parent
-    this.entriesFormArray.valueChanges
-      .subscribe(entries => {
-        this.onChange(this.transformToOutput(entries));
-      });
+    // whenever the entries' array changes, push the new value to the parent
+    const entriesSubscription =
+      this.entriesFormArray.valueChanges
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(entries => {
+          this.onChange(this.transformToOutput(entries));
+        });
 
     // load list of available languages
-    this.apiService.getLanguages().pipe(take(1)).subscribe(
+    this.apiService.getLanguages().pipe(
+      take(1),
+      takeUntil(this.destroy$)
+    ).subscribe(
       langs => this.languages.set(langs)
     );
   }
@@ -85,12 +90,18 @@ export class MultilingualFieldComponent implements ControlValueAccessor {
     });
   }
 
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
   getFilteredLanguages(index: number): Observable<Language[]> {
     const control = this.entriesFormArray.at(index)?.get('lang');
     if (!control) return of([]);
 
     return control.valueChanges.pipe(
       startWith(control.value),
+      takeUntil(this.destroy$),
       map(value => {
         if (value === null || value === undefined) return this.languages();
 
@@ -161,8 +172,10 @@ export class MultilingualFieldComponent implements ControlValueAccessor {
   }
 
   // ControlValueAccessor implementation
-  onChange: any = () => {};
-  onTouched: any = () => {};
+  onChange: any = () => {
+  };
+  onTouched: any = () => {
+  };
 
   writeValue(value: any): void {
     const entries = this.transformFromInput(value);
@@ -197,4 +210,7 @@ export class MultilingualFieldComponent implements ControlValueAccessor {
       this.form.enable();
     }
   }
+
+
+
 }

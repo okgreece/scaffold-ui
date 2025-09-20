@@ -25,6 +25,7 @@ import {API_CONFIG} from '../../app.config';
 @Component({
   selector: 'app-template-application-new-entity',
   templateUrl: './new-entity.component.html',
+  styleUrl: './new-entity.component.css',
   standalone: true,
   imports: [
     ReactiveFormsModule,
