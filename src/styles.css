@@ -20,7 +20,7 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
   color: #007bff;
 }
 
-.property-container:focus-within  {
+.property-container:focus-within, .property-container:focus-within:hover  {
   border: 1px dotted  var(--mat-sys-outline) !important;
 }
 
@@ -32,7 +32,18 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
   border: 1px dotted transparent;
   border-radius: var(--mat-sys-corner-extra-small);
 
+
 }
+
+.property-container:not(.property-container .property-container) {
+  padding-bottom: .5rem;
+}
+
+
+label:not(.mdc-floating-label--float-above) mat-label{
+  opacity: 0.4;
+}
+
 mat-form-field:not(.mat-focused) mat-hint {
   visibility: hidden;
 }

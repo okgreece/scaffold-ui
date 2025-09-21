@@ -539,9 +539,6 @@ private initSubmitResult(): Observable<null | Object> {
     return true;
   }
 
-
-
-
   private normalizeDefault(property: ApplicableProperty): string {
     if (property.propertyType === 'WikibaseItem') {
       return property.defaultEntity || '';
@@ -549,10 +546,5 @@ private initSubmitResult(): Observable<null | Object> {
     else if(property.default === '_') { return ''}
     return property.default || '';
   }
-
-
-
-
-
 
 }
