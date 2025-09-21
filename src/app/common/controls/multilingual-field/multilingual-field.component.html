@@ -1,5 +1,5 @@
 <div [formGroup]="form">
-  <div formArrayName="entries">
+  <div formArrayName="entries" class="flex flex-col gap-2">
     @for(entry of entriesFormArray.controls; track $index) {
     <div
          [formGroupName]="$index" class="entry-row">
