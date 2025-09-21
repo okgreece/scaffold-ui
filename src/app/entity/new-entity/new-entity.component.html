@@ -1,26 +1,26 @@
   <form [formGroup]="entityForm" (ngSubmit)="onSubmit()">
     <div class="flex flex-col">
-      <div class="flex flex-col gap-10">
-        <fieldset class="w-1/2">
-          <legend>Basic information</legend>
+      <div class="flex flex-col gap-10 mb-10">
+        <fieldset class="w-1/2 gap-4 flex flex-col">
+          <legend >Basic information</legend>
           <app-multilingual-field
             formControlName="labels"
-            fieldLabel="Label">
+            fieldLabel="label">
           </app-multilingual-field>
 
           <app-multilingual-field
             formControlName="descriptions"
-            fieldLabel="Description">
+            fieldLabel="description">
           </app-multilingual-field>
 
           <app-multilingual-field
             formControlName="aliases"
-            fieldLabel="Alias">
+            fieldLabel="alias">
           </app-multilingual-field>
         </fieldset>
-        <fieldset>
+        <fieldset class="gap-4 flex flex-col">
           <legend>Claims</legend>
-          <div formGroupName="claims" class="flex flex-col ">
+          <div formGroupName="claims" class="flex flex-col gap-10 ">
             @for(property of (templateDetails$|async)?.applicableProperties; track property; let i = $index) {
 
               <ng-container *ngComponentOutlet="componentMap[property.propertyType] ; injector: hostInjector
@@ -34,9 +34,10 @@
 
         </fieldset>
       </div>
-      <div>
-        <button mat-raised-button color="primary" type="submit" [disabled]="entityForm.invalid">
-          Submit
+      <div class="flex flex-row gap-4 items-center">
+        <button mat-flat-button class="m-y-8" color="primary" type="submit" [disabled]="entityForm.invalid || !isFormReady || loading || isSubmitting"
+        >
+          Create item
         </button>
         @let result = submitResult$ | async;
         @if(result) {

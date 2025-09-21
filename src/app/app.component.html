@@ -19,7 +19,7 @@
       <!-- toolbar -->
       <mat-toolbar color="primary" class="px-4">
         <button mat-icon-button (click)="sidenav.toggle()">
-          <mat-icon>menu</mat-icon>
+          <mat-icon class="white-icon">menu</mat-icon>
         </button>
         <span class="ml-3 text-lg font-medium">Wikibase Scaffold</span>
         <span class="flex-1"></span>
@@ -29,14 +29,14 @@
       </mat-toolbar>
 
       <!-- main grows to fill -->
-      <main class="flex-1 flex  items-center p-6 overflow-auto bg-gray-50">
+      <main class="flex-1 flex  p-6 overflow-auto ">
 
           <router-outlet></router-outlet>
 
       </main>
       <!-- footer now pinned to bottom -->
       <footer class="p-4 text-center text-sm bg-white shadow-inner">
-        Developed by Open Knowledge Foundation Greece for the National Library of Greece
+        Developed by <a href="https://okfn.gr">Open Knowledge Foundation Greece</a> & funded by <a href="https://nlg.gr">National Library of Greece</a>
       </footer>
     </div>
   </mat-sidenav-content>

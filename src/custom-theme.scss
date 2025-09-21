@@ -13,4 +13,9 @@ html {
     typography: Roboto,
     density: 0,
   ));
+
+  // Add explicit button container CSS variables
+  --mat-filled-button-container-color: var(--mat-sys-color-primary);
+  --mat-filled-button-container-elevation: 0;
+  --mat-filled-button-label-text-color: white;
 }

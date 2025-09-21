@@ -1,8 +1,7 @@
 import { Component } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
+import {MatFormFieldModule, MatHint} from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { NgIf } from '@angular/common';
 import { QualifierComponent } from '../qualifier/qualifier.component';
 import { BasePropertyComponent } from '../base/base-property.component';
 
@@ -13,12 +12,21 @@ import { BasePropertyComponent } from '../base/base-property.component';
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
-    NgIf,
+    MatHint,
     QualifierComponent
   ],
   templateUrl: 'edtf-property.component.html',
   styleUrl: 'edtf-property.component.css',
 })
 export class EdtfPropertyComponent extends BasePropertyComponent {
-  // Everything else is handled by the BasePropertyComponent
+  override ngOnInit(): void {
+    super.ngOnInit();
+    this.initializeQualifiers();
+
+    if (!!this.control) {
+      const defaultValue = this.config().default;
+      this.control.setValue(defaultValue);
+
+    }
+  }
 }

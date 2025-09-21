@@ -1,17 +1,18 @@
 import { Component, OnInit } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { MatList, MatListItem } from '@angular/material/list';
-import { RouterLink } from '@angular/router';
+import {RouterLink, RouterLinkActive} from '@angular/router';
 import { AsyncPipe, KeyValuePipe } from '@angular/common';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { RdaTypeIconComponent } from '../rda-type-icon/rda-type-icon.component';
 import { EntityService, Template } from '../entity.service';
-import { MatListSubheaderCssMatStyler } from '@angular/material/list';
 import { MatDivider } from '@angular/material/divider';
+import {MatIcon} from '@angular/material/icon';
 
 @Component({
   selector: 'app-new-entity-menu',
   templateUrl: './new-entity.menu.component.html',
+  styleUrl: './new-entity.menu.component.css',
   standalone: true,
   imports: [
     AsyncPipe,
@@ -21,7 +22,9 @@ import { MatDivider } from '@angular/material/divider';
     RdaTypeIconComponent,
     RouterLink,
     KeyValuePipe,
-    MatDivider
+    MatDivider,
+    RouterLinkActive,
+    MatIcon
   ]
 })
 export class NewEntityMenuComponent implements OnInit {

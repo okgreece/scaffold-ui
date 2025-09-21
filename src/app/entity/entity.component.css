@@ -1,0 +1,7 @@
+.nav-container {
+  padding: 1rem 2rem 1rem 1rem;
+  background: var(--mat-sys-secondary-fixed-dim);
+  border-radius: var(--mat-sys-corner-extra-small);
+  flex-shrink: 0;
+  flex-grow: 1;
+}

@@ -1,6 +1,7 @@
 import {Component, Input, inject, Injectable, input, InputSignal, Injector, OnInit, OnDestroy} from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ApplicableProperty } from '../../entity/entity.service';
+import {Subject} from 'rxjs';
 
 
 @Component({
@@ -10,6 +11,7 @@ import { ApplicableProperty } from '../../entity/entity.service';
 export abstract class BasePropertyComponent implements OnInit, OnDestroy {
   config: InputSignal<ApplicableProperty> = input.required<ApplicableProperty>();
   formGroup: InputSignal<FormGroup<any>> = input.required<FormGroup>();
+  protected destroy$ = new Subject<void>();
 
 
   protected fb = inject(FormBuilder);
@@ -31,6 +33,8 @@ export abstract class BasePropertyComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this._cachedControl = null;
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   private _initializeControl(): void {
@@ -83,7 +87,7 @@ export abstract class BasePropertyComponent implements OnInit, OnDestroy {
     }
   }
 
-  getQualifierFormGroup(qualifier: any): FormGroup {
+/*  getQualifierFormGroup(qualifier: any): FormGroup {
     const control = this.qualifierForm.get(qualifier.entity);
     return this.fb.group({
       value: control
@@ -95,5 +99,5 @@ export abstract class BasePropertyComponent implements OnInit, OnDestroy {
       ...qualifier,
       entity: 'value'
     };
-  }
+  }*/
 }

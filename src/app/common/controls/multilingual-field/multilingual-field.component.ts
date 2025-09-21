@@ -12,7 +12,7 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatInputModule} from '@angular/material/input';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
-import {AsyncPipe, NgForOf} from '@angular/common';
+import {AsyncPipe} from '@angular/common';
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {map, Observable, of, startWith, Subject, takeUntil} from 'rxjs';
 import {take} from 'rxjs/operators';
@@ -32,7 +32,6 @@ interface Language {
     MatInputModule,
     MatButtonModule,
     MatIconModule,
-    NgForOf,
     MatAutocomplete,
     MatOption,
     MatAutocompleteTrigger,
@@ -62,12 +61,12 @@ export class MultilingualFieldComponent implements ControlValueAccessor, OnDestr
     });
 
     // whenever the entries' array changes, push the new value to the parent
-    const entriesSubscription =
-      this.entriesFormArray.valueChanges
-        .pipe(takeUntil(this.destroy$))
-        .subscribe(entries => {
-          this.onChange(this.transformToOutput(entries));
-        });
+
+    this.entriesFormArray.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(entries => {
+        this.onChange(this.transformToOutput(entries));
+      });
 
     // load list of available languages
     this.apiService.getLanguages().pipe(

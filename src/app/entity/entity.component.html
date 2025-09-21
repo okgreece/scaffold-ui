@@ -1,12 +1,12 @@
 
-  <div class="flex flex-row gap-15">
-    <div>
-      <h1>Entity Management</h1>
+  <div class="flex flex-row flex-wrap gap-15 items-start">
+    <div class="nav-container">
+      <h1 class="text-xl">Entity Management</h1>
       <nav>
         <a routerLink="new"   routerLinkActive="active-link">Create Entity</a> |
-        <a routerLink="update">Update Entity</a>
+        <a class="text-gray-400" routerLink="update">Update Entity</a>
       </nav>
-      <nav>
+      <nav class="mt-5">
         <router-outlet name="sidenav"></router-outlet>
 
       </nav>

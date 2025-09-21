@@ -2,3 +2,22 @@
   color: #007bff;
   font-weight: 500;
 }
+
+mat-toolbar {
+  background: var(--mat-sys-on-primary-fixed);
+  color: white;
+
+}
+
+.white-icon {
+  color: white;
+}
+/* Note: If you're using an SVG icon, you should make the class target the `<svg>` element */
+.white-icon svg {
+  fill: white;
+}
+
+footer {
+  background: var(--mat-sys-secondary);
+  color: white;
+}

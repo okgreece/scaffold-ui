@@ -1,0 +1,9 @@
+.qual-indicator{
+  text-orientation: sideways;
+  writing-mode: vertical-lr;
+  transform: rotate(180deg);
+  text-align: center;
+  color: var(--mat-sys-secondary-fixed-dim);
+  opacity: 0.5;
+  font-size: small;
+}

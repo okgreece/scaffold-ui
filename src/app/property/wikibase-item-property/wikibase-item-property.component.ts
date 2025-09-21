@@ -1,7 +1,7 @@
-import {Component, input, Input, OnDestroy, OnInit, signal} from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatFormField, MatInput, MatLabel } from '@angular/material/input';
-import {AsyncPipe, NgIf} from '@angular/common';
+import {Component, OnDestroy, OnInit, signal} from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
+import {MatFormField, MatHint, MatInput, MatLabel} from '@angular/material/input';
+import {AsyncPipe} from '@angular/common';
 import {
   MatAutocomplete,
   MatAutocompleteSelectedEvent,
@@ -14,18 +14,14 @@ import {
   map,
   Observable,
   of,
-  startWith,
-  Subject,
   switchMap,
   takeUntil,
   tap
 } from 'rxjs';
-import {ApplicableProperty, EntityService} from '../../entity/entity.service';
-import { toSignal } from '@angular/core/rxjs-interop';
+import {EntityService} from '../../entity/entity.service';
 import {BasePropertyComponent} from '../base/base-property.component';
 import {QualifierComponent} from '../qualifier/qualifier.component';
 import {DisplayLabelPipe} from './pipes/display-label.pipe';
-import {catchError, shareReplay} from 'rxjs/operators';
 
 @Component({
   selector: 'app-wikibase-item-property',
@@ -38,27 +34,26 @@ import {catchError, shareReplay} from 'rxjs/operators';
     MatAutocomplete,
     MatOption,
     AsyncPipe,
-    NgIf,
     QualifierComponent,
     DisplayLabelPipe,
+    MatHint,
   ],
   templateUrl: './wikibase-item-property.component.html',
   styleUrl: './wikibase-item-property.component.css'
 })
-export class WikibaseItemPropertyComponent extends BasePropertyComponent implements OnInit {
+export class WikibaseItemPropertyComponent extends BasePropertyComponent implements OnInit, OnDestroy {
   private entityLabels = signal(new Map<string, string>());
   filteredOptions$: Observable<any[]> | undefined;
-  private destroy$ = new Subject<void>();
-
-
-
 
   constructor(private entityService: EntityService) {
     super();
   }
   optionSelected(event: MatAutocompleteSelectedEvent): void {
     // Set the selected value to the form control
-    this.control.setValue(event.option.value);
+    // Ensure the control always stores a bare Q-ID regardless of option value shape.
+    const raw = event.option.value;
+    const id = this.normalizeToId(raw);
+    this.control.setValue(id);
 
     // Force close the panel
     event.option.deselect();
@@ -75,9 +70,30 @@ export class WikibaseItemPropertyComponent extends BasePropertyComponent impleme
       this.entityLabels.set(labels);
 
       if (this.control) {
-        this.control.setValue(this.config().defaultEntity, { emitEvent: false });
+        // Ensure we store a Q-ID
+        this.control.setValue(this.normalizeToId(this.config().defaultEntity), { emitEvent: false });
       }
     }
+
+    // One-shot normalize of any existing value (covers defaults/programmatic patches before init)
+    if (this.control) {
+      const current = this.control.value;
+      const id = this.normalizeToId(current);
+      if (current !== id) {
+        this.control.setValue(id, { emitEvent: false });
+      }
+    }
+
+    // Coerce any incoming value changes to Q-ID form (handles pastes, programmatic patches, URIs, objects)
+    this.control.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(value => {
+        const id = this.normalizeToId(value);
+        if (value !== id) {
+          this.control.setValue(id, { emitEvent: false });
+        }
+
+      });
 
     this.filteredOptions$ = this.control.valueChanges.pipe(
       takeUntil(this.destroy$),
@@ -123,14 +139,41 @@ export class WikibaseItemPropertyComponent extends BasePropertyComponent impleme
   private updateLabels(entities: any[]): void {
     const labels = new Map(this.entityLabels());
     entities.forEach(entity => {
-      if (entity.label) {
-
-        labels.set(entity.id, entity.label);
+      if (entity.label || entity.labels?.en) {
+        // Accept both shapes: { label: '…' } or { labels: { en: '…' } }
+        const label = entity.label ?? entity.labels?.en;
+        labels.set(entity.id, label);
       }
     });
     this.entityLabels.set(labels);
   }
 
+  // Normalize any incoming value (URI/object/string) to a bare Q-ID
+  private normalizeToId(value: unknown): string {
+    if (value == null) return '';
+    if (typeof value === 'string') {
+      // If it's a URI, take the last path or fragment segment
+      if (/^https?:\/\//i.test(value)) {
+        const last = value.split(/[\/#]/).pop() || value;
+        const q = last.match(/Q\d+/i)?.[0];
+        return q ?? last;
+      }
+      // If it looks like a Q-ID already, return as-is
+      const q = value.match(/Q\d+/i)?.[0];
+      return q ?? value;
+    }
+    if (typeof value === 'object') {
+      // Common shapes: { id: 'Q123' } or { uri: '.../Q123' } or { value: '...' }
+      const anyVal = value as any;
+      if (anyVal.id) return this.normalizeToId(anyVal.id);
+      if (anyVal.uri) return this.normalizeToId(anyVal.uri);
+      if (anyVal.value) return this.normalizeToId(anyVal.value);
+    }
+    return String(value);
+  }
+
   protected readonly Object = Object;
+
+
 
 }

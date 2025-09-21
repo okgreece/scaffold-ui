@@ -1,7 +1,6 @@
-import {Component, Input, OnInit} from '@angular/core';
-import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {Component, OnInit} from '@angular/core';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatFormField, MatInput, MatLabel} from '@angular/material/input';
-import {NgIf} from '@angular/common';
 import {BasePropertyComponent} from '../base/base-property.component';
 import {QualifierComponent} from '../qualifier/qualifier.component';
 
@@ -12,7 +11,6 @@ import {QualifierComponent} from '../qualifier/qualifier.component';
     MatInput,
     MatLabel,
     MatFormField,
-    NgIf,
     QualifierComponent
   ],
   templateUrl: './string-property.component.html',
@@ -21,7 +19,6 @@ import {QualifierComponent} from '../qualifier/qualifier.component';
 export class StringPropertyComponent extends BasePropertyComponent
    implements OnInit
 {
-
   override ngOnInit(): void {
     super.ngOnInit();
     this.initializeQualifiers();
@@ -32,12 +29,8 @@ export class StringPropertyComponent extends BasePropertyComponent
       if (defaultValue && defaultValue !== '_') {
         this.control.setValue(defaultValue);
       } else {
-        this.control.setValue(''); // Set empty string instead of "_"
+        this.control.setValue(''); // Set an empty string instead of "_"
       }
     }
   }
-
-
-
-
 }

@@ -1,17 +1,8 @@
 import {inject, Injectable} from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {Observable, of, retry, throwError, timer} from 'rxjs';
+import {Observable, retry, throwError, timer} from 'rxjs';
 import { catchError,  shareReplay } from 'rxjs/operators';
 import { API_CONFIG } from '../app.config';
-export interface ApplicableProperty {
-  label: string;
-  propertyType: string;
-  entity: string;
-  uri: string;
-  default?: string;
-  defaultEntity?: string;
-  defaultLabel?: string;
-}
 
 export interface Language {bcp47: string; name: string; }
 

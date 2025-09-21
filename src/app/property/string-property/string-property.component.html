@@ -1,16 +1,22 @@
-<ng-container *ngIf="control as c">
-  <mat-form-field appearance="fill" class="w-full">
-    <mat-label>{{ config().label }}</mat-label>
-    <input
-      matInput
-      [formControl]="c"
-      [placeholder]="config().entity"
-    />
-  </mat-form-field>
-  <app-qualifier
-    *ngIf="config().qualifiers?.length"
-    [qualifierForm]="qualifierForm"
-    [propertyConfig]="config()"
-    [hostInjector]="hostInjector">
-  </app-qualifier>
-</ng-container>
+@let ctrl = control;
+@let conf = config();
+@if (ctrl) {
+  <div class="property-container">
+    <mat-form-field appearance="fill" class="w-full">
+      <mat-label>{{ conf.label }}</mat-label>
+      <input
+        matInput
+        [formControl]="ctrl"
+        [placeholder]="conf.entity"
+      />
+    </mat-form-field>
+    @if (conf?.qualifiers?.length) {
+      <app-qualifier
+        [qualifierForm]="qualifierForm"
+        [propertyConfig]="conf"
+        [hostInjector]="hostInjector">
+      </app-qualifier>
+    }
+
+  </div>
+}

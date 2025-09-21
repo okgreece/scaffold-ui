@@ -1,0 +1,10 @@
+a.active-template-link {
+  font-weight: 500;
+  color: var(--mat-sys-primary);
+}
+
+mat-list-item:has(a.active-template-link) mat-icon {
+  color:var(--mat-sys-primary);
+  fill: white;
+}
+

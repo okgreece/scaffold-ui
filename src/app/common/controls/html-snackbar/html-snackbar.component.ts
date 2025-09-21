@@ -6,8 +6,11 @@ import { MatButtonModule } from '@angular/material/button';
 @Component({
   selector: 'app-html-snackbar',
   template: `
-    <span [innerHTML]="safeHtml"></span>
-    <button mat-button (click)="snackBarRef.dismiss()">Close</button>
+    <div class="flex flex-col gap-3">
+      <div [innerHTML]="safeHtml"></div>
+      <button class="self-end" mat-button mat-raised-button (click)="snackBarRef.dismiss()">Close</button>
+
+    </div>
   `,
   standalone: true,
   imports: [MatButtonModule]

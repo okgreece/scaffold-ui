@@ -19,3 +19,20 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 .active-link {
   color: #007bff;
 }
+
+.property-container:focus-within  {
+  border: 1px dotted  var(--mat-sys-outline) !important;
+}
+
+.property-container:hover  {
+  border: 1px dotted  var(--mat-sys-outline-variant) !important;
+}
+
+.property-container {
+  border: 1px dotted transparent;
+  border-radius: var(--mat-sys-corner-extra-small);
+
+}
+mat-form-field:not(.mat-focused) mat-hint {
+  visibility: hidden;
+}

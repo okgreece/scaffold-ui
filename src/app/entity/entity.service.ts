@@ -1,6 +1,6 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {map, Observable, of, retry, throwError, timer} from 'rxjs';
+import {map, Observable, retry, throwError, timer} from 'rxjs';
 import {catchError, shareReplay} from 'rxjs/operators';
 import {API_CONFIG} from '../app.config';
 
@@ -27,6 +27,7 @@ export interface ApplicableProperty extends GenericProperty {
   defaultLabel?: string;
   required?: boolean;
   qualifiers?: Array<QualifierProperty>;
+  type: 'claim' | 'qualifier';
 
 }
 

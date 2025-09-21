@@ -20,6 +20,6 @@ export class DisplayLabelPipe implements PipeTransform {
       }
     }
 
-    return option.id || '';
+    return option.entity || '';
   }
 }

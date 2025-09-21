@@ -1,10 +1,10 @@
 import {Component, Input, OnInit, inject, OnDestroy} from '@angular/core';
-import {FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
-import {JsonPipe, KeyValuePipe, NgComponentOutlet, NgForOf, NgIf} from '@angular/common';
-import { ApplicableProperty, QualifierProperty } from '../../entity/entity.service';
+import {NgComponentOutlet} from '@angular/common';
+import { ApplicableProperty } from '../../entity/entity.service';
 import {PROPERTY_COMPONENTS} from '../property-components';
 import {Subject, takeUntil} from 'rxjs';
 
@@ -16,38 +16,10 @@ import {Subject, takeUntil} from 'rxjs';
     MatFormFieldModule,
     MatInputModule,
     MatIconModule,
-    NgForOf,
     NgComponentOutlet,
-    NgIf,
-    KeyValuePipe,
   ],
-  template: `
-    <ng-container *ngIf="qualifierGroups.size > 0">
-      <div class="ml-8 mt-2 border-l-2 border-gray-200 pl-4">
-        <div *ngFor="let group of qualifierGroups | keyvalue" class="mb-4">
-          <div class="text-sm font-medium mb-2">{{group.value.label}}</div>
-          <div *ngFor="let control of group.value.formArray.controls; let i = index"
-               class="flex items-center gap-2 mb-2 p-2 bg-gray-50 rounded">
-            <div class="flex-1">
-              <ng-container *ngComponentOutlet="componentMap[group.value.propertyType];
-                                              injector: hostInjector;
-                                              inputs: {
-                                                config: getQualifierConfig(group.value),
-                                                formGroup: control
-                                              }">
-              </ng-container>
-            </div>
-
-            <span *ngIf="group.value.formArray.controls.length > 1"
-                  class="text-xs text-gray-500">
-              {{i + 1}}
-            </span>
-          </div>
-
-        </div>
-      </div>
-    </ng-container>
-  `
+  templateUrl: './qualifier.component.html',
+  styleUrl: './qualifier.component.css',
 })
 export class QualifierComponent implements OnInit, OnDestroy{
   @Input() qualifierForm!: FormGroup;
@@ -55,13 +27,10 @@ export class QualifierComponent implements OnInit, OnDestroy{
   readonly componentMap = PROPERTY_COMPONENTS;
   @Input() hostInjector: any;
 
+  // Modified to store original qualifier references
   qualifierGroups = new Map<string, {
-    label: string;
-    propertyType: string;
-    default?: string;
-    defaultEntity?: string;
-    defaultLabel?: string;
     formArray: FormArray<FormGroup>;
+    qualifiers: any[]; // Store the original qualifiers for reference
   }>();
 
   private fb = inject(FormBuilder);
@@ -75,7 +44,7 @@ export class QualifierComponent implements OnInit, OnDestroy{
     setTimeout(() => {
       this.qualifierGroups.forEach((group, entity) => {
         console.log(`Subscribing to FormArray changes for ${entity}`);
-        const subscription = group.formArray.valueChanges
+        group.formArray.valueChanges
           .pipe(takeUntil(this.destroy$))
           .subscribe(values => {
           console.log(`FormArray ${entity} values changed:`, values);
@@ -110,20 +79,24 @@ export class QualifierComponent implements OnInit, OnDestroy{
         formArray.push(itemGroup);
       });
 
+      // Store the form array and original qualifiers array
       this.qualifierGroups.set(entity, {
-        label: qualifiers[0].label,
-        propertyType: qualifiers[0].propertyType,
-        defaultEntity: qualifiers[0].defaultEntity,
-        defaultLabel: qualifiers[0].defaultLabel,
-        default: qualifiers[0].default,
-        formArray
+        formArray,
+        qualifiers // Keep all original qualifiers to reference their individual properties
       });
     });
   }
 
-  getQualifierConfig(group: any) {
+  getQualifierConfig(group: any, index: number) {
+    // Get the specific qualifier configuration for this index
+    const qualifier = group.qualifiers[index];
+
     return {
-      ...group,
+      label: qualifier.label,
+      propertyType: qualifier.propertyType,
+      default: qualifier.default,
+      defaultEntity: qualifier.defaultEntity,
+      defaultLabel: qualifier.defaultLabel,
       entity: 'value'
     };
   }
@@ -131,7 +104,9 @@ export class QualifierComponent implements OnInit, OnDestroy{
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
-
+  }
+  mapToKeyValue(map: Map<any, any>) {
+    return Array.from(map.entries()).map(([key, value]) => ({ key, value }));
   }
 
 }
