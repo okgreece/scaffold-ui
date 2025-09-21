@@ -28,7 +28,7 @@ import {MatIcon} from '@angular/material/icon';
   ]
 })
 export class NewEntityMenuComponent implements OnInit {
-  templatesGrouped$!: Observable<Record<string, Template[]>>;
+  templatesGrouped$!: Observable<Map<string, Template[]>>;
 
   constructor(private entityService: EntityService) {}
 
@@ -40,18 +40,22 @@ export class NewEntityMenuComponent implements OnInit {
     this.templatesGrouped$ = this.entityService.getTemplates().pipe(
       map(templates => {
         // Group templates by target.label using a regular object instead of Map
-        const grouped: Record<string, Template[]> = {};
+        const grouped: Map<string, Template[]> = new Map();
 
         templates.forEach(template => {
           const targetLabel = template.target.label;
-          if (!grouped[targetLabel]) {
-            grouped[targetLabel] = [];
+          if (!grouped.get(targetLabel)) {
+            grouped.set(targetLabel, []);
           }
-          grouped[targetLabel].push(template);
+          grouped.get(targetLabel)!.push(template);
         });
 
         return grouped;
       })
     );
+  }
+
+  mapToKeyValue(map: Map<any, any>) {
+    return Array.from(map.entries()).map(([key, value]) => ({ key, value }));
   }
 }

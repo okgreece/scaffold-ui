@@ -1,7 +1,7 @@
 @let templatesGrouped = templatesGrouped$ | async;
 @if (templatesGrouped) {
   <mat-list>
-    @for (group of templatesGrouped | keyvalue; track group.key) {
+    @for (group of mapToKeyValue(templatesGrouped); track group.key) {
       <div >
         <div class="bg-gray-100 p-2 font-medium text-gray-700">
           <app-rda-type-icon [type]="group.key"></app-rda-type-icon>
