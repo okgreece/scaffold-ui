@@ -21,7 +21,6 @@ import {MatIcon} from '@angular/material/icon';
     MatProgressSpinner,
     RdaTypeIconComponent,
     RouterLink,
-    KeyValuePipe,
     MatDivider,
     RouterLinkActive,
     MatIcon
